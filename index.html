@@ -2245,7 +2245,7 @@ const decorG=new THREE.Group();dining.add(decorG);const decorKey='kuni_decor_v1'
 function addDecor(id,x,z,save=true){const d=DECOR[id];if(!d)return;const o=d.make(),S=o.userData.scale||1.6;o.scale.setScalar(S);o.position.set(x,0,z);o.userData.decor=id;shadowed(o);decorG.add(o);
  if(save){o.scale.setScalar(.01);tween(.3,k=>o.scale.setScalar(.01+(S-.01)*easeOut(k)));saveDecor()}return o}
 function saveDecor(){put(decorKey,JSON.stringify(decorG.children.map(o=>[o.userData.decor,+o.position.x.toFixed(2),+o.position.z.toFixed(2)])))}
-try{JSON.parse(pref(decorKey,'[]')).forEach(([id,x,z])=>addDecor(id,x,z,false))}catch(e){}
+try{JSON.parse(pref(decorKey,'[["beer",3.0,-1.2],["ashtray",-2.6,1.3],["decanter",-2.2,-1.5],["paper",2.4,1.7]]')).forEach(([id,x,z])=>addDecor(id,x,z,false))}catch(e){}
 function decorHit(){ray.setFromCamera(ndc,camera);const h=ray.intersectObject(decorG,true)[0];if(!h)return null;let o=h.object;while(o.parent!==decorG)o=o.parent;return o}
 {const btn=document.createElement('button');btn.id='decorBtn';btn.textContent='🍶 Декор';$('styleTable').after(btn);
  const m=document.createElement('div');m.id='decorMenu';m.className='card';m.style.cssText='position:fixed;z-index:60;display:none;flex-direction:column;gap:6px;padding:10px 12px;top:64px;left:50%;transform:translateX(-50%)';document.body.appendChild(m);
@@ -2261,7 +2261,7 @@ function tableStyle(){
  cloth.scale.y=runner?.365:1;cloth.rotation.z=runner?-.13:0;
  const news=clothIndex===7;feast.visible=news;if(news){cloth.material.map=cloth.material.bumpMap=paper;cloth.scale.y=1;cloth.rotation.z=.02}if(clothIndex===8){cloth.material.map=cloth.material.bumpMap=gingham;cloth.scale.y=1;cloth.rotation.z=0}cloth.material.needsUpdate=true;
 }
-let clothIndex=Number(pref('diningColor','5'));tableStyle();
+let clothIndex=Number(pref('diningColor','7'));tableStyle();
 $('styleTable').onclick=()=>{clothIndex=(clothIndex+1)%fabrics.length;tableStyle();put('diningColor',clothIndex)};
 
 const lightBloom=tex(128,128,c=>{const g=c.createRadialGradient(64,64,1,64,64,63);g.addColorStop(0,'#fff3b8');g.addColorStop(.2,'#ffb23296');g.addColorStop(.5,'#ff9b1233');g.addColorStop(1,'#ffab3300');c.fillStyle=g;c.fillRect(0,0,128,128)});
