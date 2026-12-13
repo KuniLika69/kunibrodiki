@@ -887,7 +887,7 @@ const PLATES=[
   {id:'white',n:'Белая простая',e:'⚪',v:1},{id:'obsh',n:'Столовская с каёмкой',e:'🔵',v:1},{id:'cracked',n:'Битая',e:'💔',v:.6,broken:1},{id:'dirty',n:'Грязная',e:'🤢',v:.4},
   {id:'tin',n:'Алюминиевая миска',e:'🥣',v:.8,deep:1,metal:1},{id:'flowers',n:'С розочками',e:'🌹',v:1.2},{id:'deep',n:'Глубокая суповая',e:'🍲',v:1,deep:1},
   {id:'deepFlower',n:'Глубокая с цветочком',e:'🌼',v:1.2,deep:1},{id:'khokhloma',n:'Хохлома',e:'🟥',v:1.3},{id:'crystal',n:'Хрустальная',e:'💎',v:1.5,glass:1},
-  {id:'gold',n:'Фарфор с золотом',e:'👑',v:1.6},{id:'cobalt',n:'Бабушкин сервиз (коллекционная)',e:'🏺',v:1.8},{id:'relic',n:'Реликвия из музея',e:'🏛',v:2.2,deep:1},
+  {id:'gold',n:'Фарфор с золотом',e:'👑',v:1.6},{id:'nyRed',n:'Новогодняя со снежинками',e:'❄️',v:1.4},{id:'nyHolly',n:'Новогодняя с остролистом',e:'🎄',v:1.4},{id:'nyGold',n:'Новогодняя с золотом и ёлками',e:'✨',v:1.5},{id:'cobalt',n:'Бабушкин сервиз (коллекционная)',e:'🏺',v:1.8},{id:'relic',n:'Реликвия из музея',e:'🏛',v:2.2,deep:1},
 ];
 
 const porcelain=new Map();
@@ -904,6 +904,12 @@ function plateTex(def){
  const line=(y,height,color)=>{c.fillStyle=color;c.fillRect(0,y,w,height)};
  line(11,54,band);line(7,3,'#b67a23');line(67,3,'#cfa354');line(74,1,'#bc7a21');
  if(id==='white')return;
+ if(id.startsWith('ny')){
+  if(id==='nyRed'){line(0,74,'#b3121f');line(78,5,'#1f6b3a');for(let i=0;i<24;i++)flake(c,i*64+32,36,15,'#fff6ea',2.5)}
+  if(id==='nyHolly'){line(0,8,'#b3121f');for(let i=0;i<18;i++)holly(c,i*85+42,44,18);for(let i=0;i<18;i++)flake(c,i*85,92,8,'#b3121f',1.5)}
+  if(id==='nyGold'){const gg=c.createLinearGradient(0,0,0,20);gg.addColorStop(0,'#a87a1c');gg.addColorStop(.5,'#ffe08a');gg.addColorStop(1,'#a87a1c');c.fillStyle=gg;c.fillRect(0,0,w,18);c.fillRect(0,30,w,4);
+   for(let i=0;i<20;i++){tree(c,i*77+38,84,26)}}
+  return}
  if(id==='obsh'){line(18,9,'#274785');line(38,3,'#2c5997');return}
  if(blue){
  c.strokeStyle='#ffedbb';c.lineWidth=2.3;for(let i=-48;i<w+64;i+=48){c.beginPath();c.moveTo(i,12);c.lineTo(i+48,64);c.moveTo(i,64);c.lineTo(i+48,12);c.stroke();C(c,i+24,38,5,'#ffb93d');C(c,i+24,38,2,'#fff6e2')}
@@ -2260,6 +2266,94 @@ const DECOR={
    const w=SM({color:'#f2ead8',roughness:.5});for(const [x,z] of [[-.12,0],[.15,.05]]){M3(GEO.sphere,w,.1,.09,.1,x,.13,z,g);M3(GEO.cone1,w,.025,.07,.025,x,.24,z,g)}
    for(let i=0;i<3;i++)M3(GEO.sphere,w,.035,.025,.05,.05+i*.06,.07,-.13,g).rotation.y=i;return g}},
 };
+// ── Новогодний раздел: скатерти, посуда, декор ──
+function flake(c,x,y,r,col,lw=2){c.strokeStyle=col;c.lineWidth=lw;c.lineCap='round';for(let k=0;k<6;k++){const a=k*PI/3,ex=x+Math.cos(a)*r,ey=y+Math.sin(a)*r;c.beginPath();c.moveTo(x,y);c.lineTo(ex,ey);c.stroke();
+ for(const s of [-1,1]){const mx=x+Math.cos(a)*r*.6,my=y+Math.sin(a)*r*.6;c.beginPath();c.moveTo(mx,my);c.lineTo(mx+Math.cos(a+s*.7)*r*.3,my+Math.sin(a+s*.7)*r*.3);c.stroke()}}}
+function holly(c,x,y,s){c.fillStyle='#1f6b3a';for(const a of [-.5,.5+PI]){c.save();c.translate(x,y);c.rotate(a);c.beginPath();c.ellipse(s*.9,0,s,s*.42,0,0,7);c.fill();c.restore()}for(const [dx,dy] of [[-3,-2],[3,-3],[0,3]])C(c,x+dx*s*.12,y+dy*s*.12,s*.22,'#c8102e')}
+function tree(c,x,y,s){c.fillStyle='#1d6b3a';for(let i=0;i<3;i++){c.beginPath();c.moveTo(x,y-s+i*s*.45);c.lineTo(x-s*(.35+i*.17),y-s*.35+i*s*.45);c.lineTo(x+s*(.35+i*.17),y-s*.35+i*s*.45);c.fill()}
+ c.fillStyle='#6b3d1f';c.fillRect(x-s*.08,y+s*.55,s*.16,s*.2);c.fillStyle='#f5c542';c.beginPath();c.arc(x,y-s,s*.09,0,7);c.fill();for(let i=0;i<6;i++)C(c,x+rnd(-.3,.3)*s,y+rnd(-.6,.4)*s,s*.05,pick(['#c8102e','#f5c542','#fff']))}
+const nySnow=tex(1024,1024,(c,w,h)=>{c.fillStyle='#a5121c';c.fillRect(0,0,w,h);dots(c,w,h,['#8a0d16','#bf1d27'],4000,1,3,[.2,.5]);for(let y=60;y<h;y+=128)for(let x=(y/128%2)*64+60;x<w;x+=128)flake(c,x,y,22,'#fff6ea',3);
+ c.fillStyle='#f2d58a';for(const y of [20,h-28])c.fillRect(0,y,w,8)},true);nySnow.repeat.set(2,1.4);
+const tartan=tex(512,512,(c,w,h)=>{c.fillStyle='#9e1622';c.fillRect(0,0,w,h);c.globalAlpha=.55;
+ for(const [p,wd,col] of [[0,80,'#0f4a2c'],[180,24,'#0f4a2c'],[300,10,'#f2d58a'],[380,46,'#1a1a1a'],[460,6,'#ffffff']]){c.fillStyle=col;c.fillRect(p,0,wd,h);c.fillRect(0,p,w,wd)}c.globalAlpha=1;
+ c.fillStyle='#0003';for(let i=0;i<w;i+=4){c.fillRect(i,0,1,h)}},true);tartan.repeat.set(4,3);
+const poinsettia=tex(1536,1024,(c,w,h)=>{c.fillStyle='#fbf6ec';c.fillRect(0,0,w,h);c.fillStyle='#7f0f18';c.fillRect(0,330,w,364);
+ c.fillStyle='#d9b45b';c.fillRect(0,330,w,8);c.fillRect(0,686,w,8);
+ for(let x=90;x<w;x+=190){const y=512;c.fillStyle='#1d5a33';for(let k=0;k<5;k++){c.save();c.translate(x,y);c.rotate(k*1.256+.6);c.beginPath();c.ellipse(70,0,58,16,0,0,7);c.fill();c.restore()}
+  c.fillStyle='#d3172a';for(let k=0;k<6;k++){c.save();c.translate(x,y);c.rotate(k*1.047);c.beginPath();c.ellipse(46,0,48,18,0,0,7);c.fill();c.restore()}for(let k=0;k<6;k++)C(c,x+rnd(-9,9),y+rnd(-9,9),5,'#f5c542')}
+ for(let x=40;x<w;x+=80)for(const y of [140,880])flake(c,x,y,14,'#c9a24a',2)});
+fabrics.push('#ffffff','#ffffff','#ffffff');
+const CLOTH_TEX={7:paper,8:gingham,9:nySnow,10:tartan,11:poinsettia};
+const stripe=tex(256,256,c=>{c.fillStyle='#fff';c.fillRect(0,0,256,256);c.fillStyle='#c8102e';for(let i=-256;i<256;i+=40){c.beginPath();c.moveTo(i,0);c.lineTo(i+20,0);c.lineTo(i+276,256);c.lineTo(i+256,256);c.fill()}},true);
+const nyMugTex=tex(512,256,c=>{c.fillStyle='#fbf6ec';c.fillRect(0,0,512,256);dots(c,512,256,['#6b5a4a'],300,1,2,[.3,.6]);tree(c,130,140,70);tree(c,380,150,55);c.fillStyle='#c8102e';c.fillRect(0,0,512,10);for(let i=0;i<8;i++)flake(c,40+i*62,220,9,'#c8102e',1.5)});
+const Y=c=>SM({color:c,roughness:.3});
+const goldM=new THREE.MeshStandardMaterial({color:'#e9b949',metalness:.9,roughness:.22});
+function mugBody(g,m,r=.13,h=.26,handle=m){const b=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.95,h,28,1,true),m);b.position.y=h/2;b.material.side=THREE.DoubleSide;g.add(b);
+ M3(GEO.cylHit,m,r*.95,.012,r*.95,0,.006,0,g);const hd=new THREE.Mesh(new THREE.TorusGeometry(h*.27,.022,10,20),handle);hd.position.set(r+.04,h*.5,0);g.add(hd);return b}
+function cocoa(g,r,y){M3(GEO.cylHit,'#5a3320',r*.92,.01,r*.92,0,y,0,g)}
+Object.assign(DECOR,{
+ ny_cloth_snow:{c:'Новогодний',n:'Скатерть: снежинки',e:'❄️',cloth:9},
+ ny_cloth_tartan:{c:'Новогодний',n:'Скатерть: шотландка',e:'🟥',cloth:10},
+ ny_cloth_poin:{c:'Новогодний',n:'Скатерть: пуансеттии',e:'🌺',cloth:11},
+ ny_santa:{c:'Новогодний',n:'Кружка Дед Мороз',e:'🎅',make(){const g=G();mugBody(g,Y('#c8102e'));cocoa(g,.13,.24);
+   M3(GEO.sphere,'#fff6ec',.11,.09,.06,0,.09,.1,g);M3(GEO.sphere,'#f3c3a8',.07,.05,.04,0,.17,.115,g);M3(GEO.sphere,'#e98a8a',.015,.015,.01,0,.165,.155,g);
+   M3(GEO.cylHit,'#1a1a1a',.135,.03,.135,0,.04,0,g);M3(GEO.box,goldM,.05,.035,.01,0,.04,.136,g);M3(GEO.cylHit,'#fff6ec',.14,.03,.14,0,.255,0,g);return g}},
+ ny_snowman:{c:'Новогодний',n:'Кружка Снеговик',e:'⛄',make(){const g=G();mugBody(g,Y('#fbf8f2'),.13,.26,Y('#2b2b2b'));cocoa(g,.13,.24);
+   for(const x of [-.04,.04])M3(GEO.sphere,'#1a1a1a',.012,.012,.008,x,.17,.125,g);M3(GEO.cone1,'#f07f1f',.015,.06,.015,0,.14,.15,g).rotation.x=PI/2;
+   const sc=new THREE.Mesh(new THREE.TorusGeometry(.13,.02,8,28),Y('#c8102e'));sc.rotation.x=PI/2;sc.position.y=.08;g.add(sc);for(const y of [.05,.0])M3(GEO.sphere,'#1a1a1a',.01,.01,.008,0,y+.02,.13,g);
+   M3(GEO.cylHit,'#1a1a1a',.11,.1,.11,0,.31,0,g);M3(GEO.cylHit,'#1a1a1a',.16,.01,.16,0,.265,0,g);M3(GEO.cylHit,'#c8102e',.112,.02,.112,0,.28,0,g);return g}},
+ ny_treemug:{c:'Новогодний',n:'Кружка Ёлочка',e:'🎄',make(){const g=G();const m=Y('#2e7d43');g.add(lathe([[0,0],[.16,0],[.17,.06],[.14,.1],[.15,.15],[.12,.19],[.12,.25],[.1,.26],[0,.26]],m,28));
+   for(const y of [.06,.15])M3(new THREE.TorusGeometry(1,.12,6,24),'#ffffff',.155-y*.15,.155-y*.15,.6,0,y,0,g).rotation.x=PI/2;
+   for(let i=0;i<9;i++){const a=i*2.4,y=.03+(i%3)*.07;M3(GEO.sphere,i%2?'#c8102e':'#f5c542',.018,.018,.018,Math.cos(a)*(.16-y*.2),y+.02,Math.sin(a)*(.16-y*.2),g)}
+   const hd=new THREE.Mesh(new THREE.TorusGeometry(.07,.022,10,20),m);hd.position.set(.18,.13,0);g.add(hd);cocoa(g,.11,.255);M3(GEO.sphere,'#fff',.04,.015,.04,0,.262,0,g);return g}},
+ ny_ginger:{c:'Новогодний',n:'Кружка Пряничный домик',e:'🏠',make(){const g=G();const m=SM({color:'#b86b2e',roughness:.6,bumpMap:NOISE,bumpScale:.02});mugBody(g,m,.13,.26,Y('#c8102e'));cocoa(g,.13,.24);
+   for(let i=0;i<12;i++){const a=i*.52;M3(GEO.sphere,'#fffaf2',.03,.035,.03,Math.cos(a)*.13,.24,Math.sin(a)*.13,g)}M3(GEO.rbox,'#c8102e',.06,.09,.02,0,.06,.13,g);
+   for(const x of [-.07,.07])M3(GEO.box,new THREE.MeshBasicMaterial({color:'#ffd36b'}),.035,.035,.01,x,.14,.122,g);M3(GEO.sphere,'#c8102e',.02,.02,.01,0,.19,.13,g);return g}},
+ ny_cane:{c:'Новогодний',n:'Кружка Леденец',e:'🍭',make(){const g=G(),m=SM({map:stripe,roughness:.3});const b=mugBody(g,m,.13,.27,Y('#c8102e'));
+   M3(GEO.sphere,'#fffaf2',.13,.07,.13,0,.28,0,g);for(let i=0;i<7;i++)M3(GEO.box,'#fff',.025,.025,.025,Math.cos(i*.9)*.07,.33,Math.sin(i*.9)*.07,g).rotation.y=i;
+   for(let i=0;i<10;i++)M3(GEO.box,pick(['#c8102e','#2e7d43']),.004,.004,.015,rnd(-.08,.08),.345,rnd(-.08,.08),g).rotation.y=i;return g}},
+ ny_mug:{c:'Новогодний',n:'Кружка с ёлками',e:'☕',make(){const g=G();mugBody(g,SM({map:nyMugTex,roughness:.35}),.13,.26,Y('#c8102e'));cocoa(g,.13,.24);return g}},
+ ny_cutlery:{c:'Новогодний',n:'Приборы с фигурками',e:'🍴',make(){const g=G();
+   [['fork','#c8102e'],['spoon','#2e7d43'],['knife','#fbf6ec'],['spoon','#c8102e'],['fork','#2e7d43']].forEach(([t,col],i)=>{const u=G();u.position.set(i*.11-.22,.012,0);g.add(u);
+     M3(GEO.rbox,Y(col),.045,.018,.2,0,0,.12,u);M3(GEO.box,goldM,.016,.006,.14,0,0,-.04,u);
+     if(t==='fork')for(let k=-1;k<=1;k++)M3(GEO.box,goldM,.008,.005,.07,k*.014,0,-.14,u);else if(t==='spoon')M3(GEO.sphere,goldM,.03,.008,.045,0,0,-.14,u);else M3(GEO.box,goldM,.03,.005,.12,0,0,-.15,u);
+     const top=['#fff6ec','#f5c542','#8a5a2b','#2e7d43','#fff6ec'][i];M3(GEO.sphere,top,.03,.03,.03,0,.02,.23,u);M3(GEO.sphere,'#c8102e',.018,.018,.018,0,.045,.23,u)});return g}},
+ ny_wine:{c:'Новогодний',n:'Бокалы (зелёная ножка)',e:'🍷',make(){const g=G();const stem=SM({color:'#1f6b3a',roughness:.1,metalness:.1,transparent:true,opacity:.8});
+   for(const [x,z,wine] of [[0,0,true],[.32,.15,false]]){const b=lathe([[0,.27],[.1,.3],[.13,.38],[.12,.47],[.1,.52],[.098,.52],[.115,.46],[.12,.38],[.09,.3],[0,.285]],glassM,28);b.position.set(x,0,z);g.add(b);
+     M3(GEO.cylHit,stem,.012,.27,.012,x,.135,z,g);M3(GEO.cylHit,stem,.09,.012,.09,x,.006,z,g);trim(b,.1,.52,.004,goldM);
+     if(wine)M3(GEO.sphere,SM({color:'#5a0a14',roughness:.05,transparent:true,opacity:.85}),.105,.06,.105,x,.36,z,g)}return g}},
+ ny_redwine:{c:'Новогодний',n:'Красные бокалы',e:'🥂',make(){const g=G();const red=new THREE.MeshPhysicalMaterial({color:'#b0101e',roughness:.05,clearcoat:1,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false});
+   for(const [x,z] of [[0,0],[.3,.12]]){const b=lathe([[0,.27],[.1,.3],[.13,.38],[.12,.47],[.1,.52],[.098,.52],[.115,.46],[.12,.38],[.09,.3],[0,.285]],red,28);b.position.set(x,0,z);g.add(b);M3(GEO.cylHit,red,.012,.27,.012,x,.135,z,g);M3(GEO.cylHit,red,.09,.012,.09,x,.006,z,g)}return g}},
+ ny_napkin:{c:'Новогодний',n:'Салфетка с кольцом',e:'🎀',make(){const g=G();M3(GEO.rbox,'#fbf6ec',.42,.06,.16,0,.03,0,g);const r=new THREE.Mesh(new THREE.TorusGeometry(.065,.015,8,24),goldM);r.rotation.y=PI/2;r.position.y=.035;g.add(r);
+   for(const s of [-1,1])M3(GEO.sphere,'#8a0d16',.05,.02,.035,0,.1,s*.04,g).rotation.x=s*.5;M3(GEO.sphere,'#8a0d16',.02,.02,.02,0,.1,0,g);
+   for(let i=0;i<9;i++)M3(GEO.box,'#2d6b3a',.006,.004,.06,-.02+i*.004,.11,.0,g).rotation.y=-.6+i*.15;return g}},
+ ny_nutcracker:{c:'Новогодний',n:'Щелкунчик',e:'💂',make(){const g=G();for(const x of [-.04,.04]){M3(GEO.cylHit,'#1a1a1a',.03,.16,.03,x,.08,0,g);M3(GEO.cylHit,'#f2efe8',.032,.1,.032,x,.2,0,g)}
+   M3(GEO.cylHit,'#c8102e',.08,.2,.07,0,.35,0,g);M3(GEO.cylHit,'#1a1a1a',.083,.03,.073,0,.27,0,g);M3(GEO.box,goldM,.03,.025,.01,0,.27,.075,g);
+   for(const x of [-.1,.1])M3(GEO.cylHit,'#c8102e',.025,.18,.025,x,.36,0,g);M3(GEO.sphere,'#f3c3a8',.065,.07,.065,0,.5,0,g);M3(GEO.sphere,'#fff',.06,.05,.04,0,.46,.035,g);
+   M3(GEO.cylHit,'#1a1a1a',.07,.13,.07,0,.62,0,g);M3(GEO.cylHit,goldM,.072,.025,.072,0,.6,0,g);M3(GEO.sphere,'#c8102e',.02,.02,.02,0,.69,0,g);return g}},
+ ny_tree:{c:'Новогодний',n:'Мини-ёлочка',e:'🌲',make(){const g=G();M3(GEO.cylHit,'#8a5a2b',.07,.06,.07,0,.03,0,g);
+   for(let i=0;i<4;i++){M3(GEO.cone1,'#2b7a3f',.2-i*.04,.18,.2-i*.04,0,.13+i*.12,0,g);M3(GEO.cone1,'#ffffff',.2-i*.04,.03,.2-i*.04,0,.07+i*.12,0,g)}
+   M3(GEO.sphere,new THREE.MeshBasicMaterial({color:'#ffd84a'}),.035,.035,.035,0,.6,0,g);
+   for(let i=0;i<10;i++){const a=i*2.4,y=.1+(i%4)*.11,r=.16-(i%4)*.035;M3(GEO.sphere,i%2?'#c8102e':'#f5c542',.018,.018,.018,Math.cos(a)*r,y,Math.sin(a)*r,g)}return g}},
+ ny_house:{c:'Новогодний',n:'Пряничный домик',e:'🏡',make(){const g=G();const m=SM({color:'#b86b2e',roughness:.6,bumpMap:NOISE,bumpScale:.02});M3(GEO.box,m,.3,.22,.24,0,.11,0,g);
+   for(const s of [-1,1]){const r=M3(GEO.box,'#fffaf2',.22,.02,.28,s*.08,.27,0,g);r.rotation.z=-s*.75}M3(GEO.box,'#c8102e',.06,.1,.01,0,.05,.121,g);
+   for(const x of [-.09,.09])M3(GEO.box,new THREE.MeshBasicMaterial({color:'#ffd36b'}),.05,.05,.01,x,.14,.121,g);for(let i=0;i<8;i++)M3(GEO.sphere,i%2?'#c8102e':'#2e7d43',.012,.012,.012,-.14+i*.04,.22,.125,g);
+   M3(GEO.box,'#fffaf2',.34,.02,.28,0,.01,0,g);return g}},
+ ny_candle:{c:'Новогодний',n:'Свеча в золотом стакане',e:'🕯️',make(){const g=G();const c=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.18,12,1,true),SM({color:'#e9b949',metalness:.7,roughness:.25,transparent:true,opacity:.75,side:THREE.DoubleSide,emissive:'#7a4a08',emissiveIntensity:.5}));c.position.y=.09;g.add(c);
+   M3(GEO.cylHit,'#fff3dd',.075,.1,.075,0,.05,0,g);const f=M3(GEO.sphere,new THREE.MeshBasicMaterial({color:0xffc653}),.035,.086,.036,0,.14,0,g);lamps.push(f);const l=new THREE.PointLight(0xffb15a,.5,1.6);l.position.y=.25;g.add(l);return g}},
+ ny_balls:{c:'Новогодний',n:'Ёлочные шары',e:'🔴',make(){const g=G();[['#c8102e',0,0,.12],['#e9b949',.22,.1,.1],['#1f6b3a',-.05,.22,.08]].forEach(([col,x,z,r])=>{
+   M3(GEO.sphere,new THREE.MeshPhysicalMaterial({color:col,metalness:.6,roughness:.15,clearcoat:1}),r,r,r,x,r,z,g);M3(GEO.cylHit,goldM,r*.25,r*.2,r*.25,x,r*2,z,g)});return g}},
+ ny_branch:{c:'Новогодний',n:'Еловая ветка с ягодами',e:'🌿',make(){const g=G();M3(GEO.cyl,'#5a3a20',.012,.7,.012,0,.02,0,g).rotation.x=PI/2;
+   for(let i=0;i<60;i++){const t=rnd(-.33,.33),s=i%2?1:-1;const n=M3(GEO.box,'#235c34',.006,.006,.07,s*.03,.025+rnd(0,.02),t,g);n.rotation.y=s*.9+rnd(-.2,.2)}
+   for(let i=0;i<7;i++)M3(GEO.sphere,'#c8102e',.022,.022,.022,rnd(-.06,.06),.05,rnd(-.25,.25),g);
+   const cone=M3(GEO.sphere,'#6b4423',.05,.05,.08,.1,.05,.2,g);cone.material=SM({color:'#6b4423',roughness:.9,bumpMap:NOISE,bumpScale:.05});return g}},
+ ny_star:{c:'Новогодний',n:'Блюдце-звезда',e:'⭐',make(){const g=G(),sh=new THREE.Shape();for(let i=0;i<10;i++){const a=i*PI/5-PI/2,r=i%2?.09:.2;sh[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}
+   const m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.04,bevelEnabled:true,bevelSize:.01,bevelThickness:.01}),Y('#c8102e'));m.rotation.x=-PI/2;g.add(m);
+   const ft=tex(128,128,c=>{c.clearRect(0,0,128,128);flake(c,64,64,40,'#fff',4)});const f=new THREE.Mesh(new THREE.PlaneGeometry(.18,.18),new THREE.MeshBasicMaterial({map:ft,transparent:true}));f.rotation.x=-PI/2;f.position.y=.052;g.add(f);return g}},
+ ny_treedish:{c:'Новогодний',n:'Блюдо-ёлочка',e:'🎄',s:.85,make(){const g=G(),sh=new THREE.Shape();sh.moveTo(0,.5);[[.18,.22],[.1,.22],[.3,-.05],[.2,-.05],[.4,-.35],[.08,-.35],[.08,-.45],[-.08,-.45],[-.08,-.35],[-.4,-.35],[-.2,-.05],[-.3,-.05],[-.1,.22],[-.18,.22]].forEach(p=>sh.lineTo(p[0],p[1]));
+   const m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.035,bevelEnabled:true,bevelSize:.012,bevelThickness:.012}),Y('#2e7d43'));m.rotation.x=-PI/2;g.add(m);
+   for(let i=0;i<8;i++)M3(GEO.sphere,i%2?'#c8102e':'#ffffff',.02,.012,.02,rnd(-.15,.15),.05,-rnd(-.3,.35)+.0,g);M3(GEO.sphere,'#f5c542',.04,.02,.04,0,.05,-.48,g);return g}},
+});
 const decorG=new THREE.Group();dining.add(decorG);const decorKey='kuni_decor_v2';let decorDrag=null;
 function addDecor(id,x,z,save=true,ry=0){const d=DECOR[id];if(!d)return;const o=d.make(),S=d.s||1.6;o.scale.setScalar(S);o.position.set(x,0,z);o.rotation.y=ry;o.userData.decor=id;shadowed(o);decorG.add(o);
  if(save){o.scale.setScalar(.01);tween(.3,k=>o.scale.setScalar(.01+(S-.01)*easeOut(k)));saveDecor()}return o}
@@ -2272,6 +2366,7 @@ function decorHit(){ray.setFromCamera(ndc,camera);const h=ray.intersectObject(de
  m.innerHTML='<b>Декор стола</b><small>Тащи мышкой · колёсико над предметом — повернуть · двойной клик — убрать</small>'+cats.map(c=>`<div style="margin-top:4px;font-weight:700">${c}</div><div style="display:flex;flex-wrap:wrap;gap:6px">`+Object.entries(DECOR).filter(([,d])=>d.c===c).map(([k,d])=>`<button data-d="${k}">${d.e} ${d.n}</button>`).join('')+'</div>').join('')+'<button data-d="clear" style="margin-top:6px">🧹 Убрать весь декор</button>';
  btn.onclick=()=>m.style.display=m.style.display==='flex'?'none':'flex';
  m.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.d;
+   if(DECOR[k]?.cloth){clothIndex=DECOR[k].cloth;tableStyle();put('diningColor',clothIndex);return}
    if(k==='clear'){decorG.clear();saveDecor();}else{const n=decorG.children.length,a=n*1.3;addDecor(k,clamp(Math.cos(a)*3.3,-3.6,3.6),clamp(Math.sin(a)*2.3,-2.5,2.5))}
    if(k==='clear')m.style.display='none'};}
 cv.addEventListener('dblclick',()=>{if(!serve)return;const o=decorHit();if(o){decorG.remove(o);saveDecor()}});
@@ -2280,7 +2375,7 @@ function tableStyle(){
  const runner=clothIndex===5;cloth.visible=clothIndex!==6;
  cloth.material.map=cloth.material.bumpMap=runner?towel:linen;cloth.material.color.set(fabrics[clothIndex]);
  cloth.scale.y=runner?.365:1;cloth.rotation.z=runner?-.13:0;
- const news=clothIndex===7;if(news){cloth.material.map=cloth.material.bumpMap=paper;cloth.scale.y=1;cloth.rotation.z=.02}if(clothIndex===8){cloth.material.map=cloth.material.bumpMap=gingham;cloth.scale.y=1;cloth.rotation.z=0}cloth.material.needsUpdate=true;
+ const ct=CLOTH_TEX[clothIndex];if(ct){cloth.material.map=cloth.material.bumpMap=ct;cloth.scale.y=1;cloth.rotation.z=0}cloth.material.needsUpdate=true;
 }
 let clothIndex=Number(pref('diningColor','6'));tableStyle();
 $('styleTable').onclick=()=>{clothIndex=(clothIndex+1)%fabrics.length;tableStyle();put('diningColor',clothIndex)};
