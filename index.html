@@ -1676,7 +1676,7 @@ function useVessel(v){
    const layered=play==='order'&&orders.salad.layer;
    if(layered||bowl.mix>=2){
      const missing=play==='order'&&orders.salad.ings.filter(id=>!bowl.comp[id]);
-     if(missing?.length)toast('Добавь по рецепту',missing.map(nameOf).join(', '));else autoTool('spatula',scoopSalad);
+     if(missing?.length)toast('Добавь по рецепту',missing.map(nameOf).join(', '));else sendToTable();
    }else autoTool('spoon',mixBowl);
  }else{
    const o=orders.soup;
@@ -1687,7 +1687,7 @@ function useVessel(v){
    else if(!pot.stir||play==='order'&&!o.cold&&pot.cook<COOK)autoTool('spoon',stirPot);
    else if(play==='order'&&o.ings.some(id=>!pot.comp[id]))toast('Добавь по рецепту',o.ings.filter(id=>!pot.comp[id]).map(nameOf).join(', '));
    else if(play==='order'&&pot.foamLeft)toast('Скоро появится пенка','Дождись её и нажми на кастрюлю');
-   else autoTool('ladle',scoopSoup);
+   else sendToTable();
  }
  return true;
 }
@@ -2083,7 +2083,7 @@ function serveCheck(){if(busy)return null;
     const pl=plates.find(p=>boardItems.some(it=>Math.hypot(it.x-p.x,it.z-p.z)<p.r)),v=pl?pl.def.v:1,note=pl?pl.def.n:'';
     if(play==='free')return{kind:'sand',stars:3,v,note,title:'Красота! 🥪'};const r=checkSand();if(r.missing.length)return null;
     return{kind:'sand',stars:r.stars,v,note,title:r.stars===3?'Идеально! 🥪':'Готово! 🥪'};}
-  const kind=mode==='salad'?'salad':'soup',p=lastPlateWith(kind);if(!p||p.food.pooped)return null;if(play==='free')return{kind,p,stars:3,note:''};
+  const kind=mode==='salad'?'salad':'soup';let p=lastPlateWith(kind);if(!p){const f=kitchenDish(kind);if(!f)return null;p={food:f,def:plateFor(kind),virtual:true,top:kind==='soup'?.205:.035,r:.5,x:0,z:0}}if(p.food.pooped)return null;if(play==='free')return{kind,p,stars:3,note:''};
   const r=kind==='salad'?checkSalad(p.food):checkSoup(p.food,p);return r.missing.length?null:{kind,p,stars:r.stars,note:r.note};}
 const M3=(geo,c,sx,sy,sz,x,y,z,par)=>{const o=new THREE.Mesh(geo,typeof c==='string'?colMat(c):c);o.scale.set(sx,sy,sz);o.position.set(x,y,z);par.add(o);return o;};
 
@@ -2363,16 +2363,37 @@ function saveDining(){
  try{localStorage.setItem(tableKey,JSON.stringify(dishes.map(p=>({x:p.x,z:p.z,tall:true,angle:p.g.rotation.y,plate:p.def.id,food:p.food,name:p.name,decor:p.bodies.map(b=>({id:b.id,pos:[b.p.x,b.sleep?b.p.y:serveFloor(b.p.x,b.p.z,p).y+b.r,b.p.z],rot:b.m.rotation.toArray(),scale:b.m.scale.toArray(),cid:b.cid,liq:b.liq,ly:b.ly}))}))))}
  catch{toast('Нет места для сохранения','Сфотографируй стол перед выходом')}
 }
+// ── Тарелку выбираем на накрытом столе; на кухне только готовка ──
+function kitchenDish(kind){
+ if(kind==='salad'){if(!bowl.pieces.length)return null;return{kind:'salad',comp:{...bowl.comp},mix:bowl.mix,order:[...bowl.order],colors:bowl.pieces.map(q=>q.c),pooped:bowl.pooped,portions:1,t:clock.elapsedTime}}
+ if(!pot||pot.level<.04)return null;const col='#'+pot.liqMat.color.getHexString();
+ return{kind:'soup',comp:{...pot.comp},liquid:pot.liquid,cook:pot.cook,maxTemp:pot.maxTemp,temp:pot.temp,stir:pot.stir,foam:pot.foam.length+pot.foamLeft,hadMeat:pot.hadMeat,pooped:pot.pooped,color:col,
+  colors:pot.floatG.children.filter(m=>m.userData.a!=null).map(m=>'#'+m.material.color.getHexString()),level:1,t:clock.elapsedTime}}
+function plateFor(kind){const id=pref('plate_'+kind,kind==='soup'?'deep':'flowers');return PLATES.find(d=>d.id===id)||PLATES[0]}
+function swapPlate(p,id){
+ const def=PLATES.find(d=>d.id===id);if(!p||!def||def.id===p.def.id)return;
+ const old=p.top,data={x:p.x,z:p.z,tall:true,angle:p.g.rotation.y,plate:id,food:p.food,name:p.name,
+  decor:p.bodies.map(b=>({id:b.id,pos:[b.p.x,b.sleep?b.p.y:serveFloor(b.p.x,b.p.z,p).y+b.r,b.p.z],rot:b.m.rotation.toArray(),scale:b.m.scale.toArray(),cid:b.cid,liq:b.liq,ly:b.ly}))};
+ const i=dishes.indexOf(p);dishes.splice(i,1);dining.remove(p.g,p.coaster,...p.bodies.map(b=>b.m));
+ const n=makeCourse(data),dy=n.top-old;if(dy)for(const b of n.bodies){b.m.position.y+=dy;b.p.y+=dy;if(b.ly!=null)b.ly+=dy}
+ dishes.splice(dishes.indexOf(n),1);dishes.splice(i,0,n);put('plate_'+p.food.kind,id);wobble(n.g,.08);focusCourse(n);saveDining();
+}
+{const btn=document.createElement('button');btn.id='plateBtn';btn.textContent='🍽 Тарелка';$('styleTable').before(btn);
+ const m=document.createElement('div');m.id='plateMenu';m.className='card';m.style.cssText='position:fixed;z-index:60;display:none;flex-wrap:wrap;gap:6px;padding:10px 12px;top:64px;left:50%;transform:translateX(-50%);max-width:560px';document.body.appendChild(m);
+ btn.onclick=()=>{if(!selected)return toast('Выбери блюдо на столе');if(m.style.display==='flex'){m.style.display='none';return}
+   m.innerHTML='<b style="width:100%">Тарелка под «'+(selected.name||'блюдо')+'»</b>'+PLATES.map(d=>`<button data-p="${d.id}"${d.id===selected.def.id?' style="outline:2px solid #2f6b5a"':''}>${d.e} ${d.n}</button>`).join('');m.style.display='flex'};
+ m.onclick=e=>{const b=e.target.closest('button');if(!b)return;swapPlate(selected,b.dataset.p);m.style.display='none'};}
+for(const id of ['bStack','bPlates'])$(id).style.display='none';
 function sendToTable(){
  const info=serveCheck();if(!info)return;
  if(dishes.length>=12)return toast('На столе 12 блюд','Открой стол и убери одно блюдо');
- const plate=info.p||sandwichPlate(),food=info.p?structuredClone(plate.food):{kind:'sand',parts:sandwichParts()};
+ const plate=info.p||sandwichPlate(),food=info.p?structuredClone(plate.food):{kind:'sand',parts:sandwichParts()},pdef=plate?.def||plateFor(info.kind||mode);
  removed=null;const name=play==='order'?orders[mode].n:({sand:'Бутерброд',salad:'Салат',soup:'Суп'})[mode];
  let spot=slots().filter(c=>freeSeat(c.x,c.z)).sort((a,b)=>a.x*a.x+a.z*a.z-b.x*b.x-b.z*b.z)[0];
  if(!spot){arrangeCourses();spot=slots()[dishes.length]}
- const added=makeCourse({...spot,plate:plate?.def.id||'cobalt',food,name});
- score+=Math.round(info.stars*10*(plate?.def.v||1));made++;save();saveDining();
- if(plate){plates.splice(plates.indexOf(plate),1);scene.remove(plate.g)}
+ const added=makeCourse({...spot,plate:pdef.id,food,name});
+ score+=Math.round(info.stars*10);made++;save();saveDining();
+ if(plate&&!plate.virtual){plates.splice(plates.indexOf(plate),1);scene.remove(plate.g)}
  clearCrumbs();for(const it of boardItems.slice())removeItem(it);resetRoot();
  if(mode==='salad')emptyBowl();if(mode==='soup'){burners.forEach(b=>b.on=false);emptyPot()}
  if(play==='order')newOrder();
