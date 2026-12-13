@@ -58,6 +58,14 @@ body.noui #left,body.noui #score,body.noui #btns,body.noui #help,body.noui #mode
 body.nolabels .lbl{display:none}
 #picker{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:none;width:min(780px,92vw);max-height:80vh;overflow:auto;z-index:10}
 #picker h3{margin:0;font-size:22px}
+#bServe{display:none;background:#ffcf4d;box-shadow:0 4px 0 #d39b16;animation:hop 1s infinite}#bServe.show{display:inline-block}
+#serve{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:none;width:min(860px,92vw);text-align:center}
+body.serving #serve{display:block}body.serving #btns{display:none}body.serving #modes{pointer-events:none;opacity:.45}
+#serve .st{font-size:15px;margin-bottom:8px}#sgrid{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#sgrid button{font-size:13px;padding:6px 9px}#sgrid button.on{background:#ffcf4d;box-shadow:0 4px 0 #d39b16}#sgrid button b{font-size:20px;vertical-align:middle;margin-right:3px}
+#serve .sb{display:flex;gap:8px;justify-content:center;margin-top:10px}#serve .go{background:#7bd36b;color:#fff;box-shadow:0 4px 0 #3f9a33;font-size:17px}
+#picker .shop{display:flex;flex-direction:column;gap:8px;margin-top:10px}#picker .shop button{display:flex;gap:12px;align-items:center;text-align:left;padding:10px 12px}
+#picker .shop button b{font-size:34px}#picker .shop i{font-style:normal;font-size:17px;display:block}#picker .shop small{display:block;font-weight:600;opacity:.75;line-height:1.3}#picker .shop button:disabled{opacity:.55;cursor:default}
 #picker .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
 #picker .grid button{font-size:13px;padding:10px 6px;line-height:1.2}
 #picker .grid button b{font-size:30px;display:block}
@@ -105,12 +113,14 @@ body.nolabels .lbl{display:none}
   <div id="score" class="card">⭐ <span id="sc">0</span><small id="sc2"></small></div>
   <div id="btns">
     <button class="main" id="bDone">✅ Готово!</button>
+    <button class="main" id="bServe">🍽 Сервировать</button>
     <button class="sand" id="bEat">😋 Съесть</button>
     <button id="bClear">🧹 Убрать</button>
     <button class="vessel" id="bEmpty">🫗 Вылить</button>
     <button id="bPlates">🍽 Тарелки</button>
     <button class="soup" id="bPot">🍲 Кастрюля</button>
     <button id="bNext">🎲 Другой заказ</button>
+    <button id="bShop">🛒 Лавка</button>
     <button id="bMode">🎨 Свой рецепт</button>
     <button id="bHelp">❔</button>
   </div>
@@ -124,6 +134,7 @@ body.nolabels .lbl{display:none}
   </div>
   <div id="picker" class="card"></div>
   <div id="toast"></div>
+  <div id="serve" class="card"><div class="st">🍽 <b>Сервировка</b> — выбери украшение и кликай по блюду</div><div id="sgrid"></div><div class="sb"><button id="sUndo">↶ Убрать последнее</button><button id="sBack">✖ Назад</button><button class="go" id="sGo">✨ Подать!</button></div></div>
 </div>
 <div id="bookWrap"><div id="book"><div id="bookBase"></div><div id="leaves"></div>
   <div id="bookTabs"><button data-go="sand">🥪</button><button data-go="salad">🥗</button><button data-go="soup">🍲</button><button data-go="mine">⭐</button><button data-go="new">✏️</button></div>
@@ -752,7 +763,7 @@ function chop(it){if(held.lock)return;const o=held.obj,p0=o.position.clone(),ty=
   lockAnim(.09,k=>o.position.set(lerp(p0.x,it.x,k),lerp(p0.y,ty+.01,k*k),lerp(p0.z,it.z,k)),()=>{doCut(it);const h=held;h.lock=true;tween(.18,k=>o.position.y=lerp(ty,ty+.4,easeOut(k)),()=>h.lock=false);});}
 function swat(){if(held.lock)return;const o=held.obj;let p=planePoint(0);const sy=surfaceY(p.x,p.z);p=planePoint(sy);const p0=o.position.clone();
   lockAnim(.07,k=>{o.position.set(lerp(p0.x,p.x,k),lerp(p0.y,sy+.02,k),lerp(p0.z,p.z,k));o.rotation.x=lerp(-.35,0,k);},()=>{let hit=false;
-    if(roach.active&&!roach.dead&&Math.hypot(roach.x-p.x,roach.z-p.z)<.55){killRoach();hit=true;}
+    for(const r of roaches)if(r.active&&!r.dead&&Math.hypot(r.x-p.x,r.z-p.z)<.55){killRoach(r);hit=true;}if(swatAnts(p))hit=true;
     for(const f of flies)if(!f.dead&&Math.hypot(f.pos.x-p.x,f.pos.z-p.z)<.42&&f.pos.y<sy+.8){killFly(f);hit=true;}
     burst(new V3(p.x,sy+.02,p.z),{n:hit?16:6,colors:hit?['#3b2a10','#6b8a2a']:['#ffffff'],size:.03,life:.5,speed:1.2,up:1,floor:sy});
     if(!hit)toast('Шлёп! 💨');boardItems.filter(it=>Math.hypot(it.x-p.x,it.z-p.z)<.5).forEach(it=>squash(it,.5));
@@ -824,8 +835,10 @@ function flyMesh(){const g=new THREE.Group();const add=(m,sx,sy,sz,x,y,z)=>{cons
   g.scale.setScalar(1.7);return{g,wings};}
 const flies=[];
 for(let i=0;i<3;i++){const f=flyMesh();scene.add(f.g);Object.assign(f,{pos:new V3(rnd(-4,4),rnd(1.5,3),rnd(-3,2)),vel:new V3(),state:'fly',timer:0,tgt:null,on:null,land:false,ph:rnd(0,9),dead:0,sitT:0,didPoop:false});f.g.position.copy(f.pos);flies.push(f);}
-function airTarget(f){f.land=false;f.on=null;return new V3(rnd(-5,5),rnd(1,3.2),rnd(-3.2,2.5));}
-function flyTarget(f){f.didPoop=false;f.sitT=0;if(Math.random()>.45)return airTarget(f);f.land=true;f.on=null;const o=[];
+function airTarget(f){f.land=false;f.on=null;f.toPaper=false;return new V3(rnd(-5,5),rnd(1,3.2),rnd(-3.2,2.5));}
+function flyTarget(f){f.didPoop=false;f.sitT=0;f.toPaper=false;if(serve)return airTarget(f);
+  if(paperG&&Math.random()<.4){f.land=true;f.on=null;f.toPaper=true;return new V3(PAPER.x+rnd(-.09,.09),rnd(PAPER.y0+.3,PAPER.y1-.25),PAPER.z+.035);}
+  if(Math.random()>.45)return airTarget(f);f.land=true;f.on=null;const o=[];
   boardItems.forEach(it=>o.push({kind:'item',it}));if(mode==='salad'&&bowl.pieces.length)o.push({kind:'bowl'});if(mode==='soup'&&pot&&pot.level>0&&pot.temp<70)o.push({kind:'pot'});plates.forEach(p=>{if(p.food)o.push({kind:'plate',p});});
   if(o.length&&Math.random()<.8){const c=pick(o);f.on=c;
     if(c.kind==='item'){const x=c.it.x+rnd(-.1,.1),z=c.it.z+rnd(-.1,.1);return new V3(x,surfaceY(x,z)+.02,z);}
@@ -840,12 +853,14 @@ function flyPoop(f){const o=f.on,p=f.pos.clone();
 function killFly(f){f.dead=12;f.g.visible=false;f.state='fly';f.tgt=null;burst(f.pos.clone(),{n:8,colors:['#151515','#7a1a10'],size:.02,life:.6,speed:.8,up:.6,floor:0});toast('Муха прихлопнута! 🪰💥');}
 const _f=new V3(),_f2=new V3();
 function updFlies(dt,t){for(const f of flies){
+  if(f.state==='stuck'){updStuck(f,dt,t);continue;}
   if(f.dead>0){f.dead-=dt;if(f.dead<=0){f.dead=0;f.g.visible=true;f.pos.set(rnd(-5,5),3.5,-3);f.state='fly';f.tgt=null;}continue;}
   if(f.state==='sit'){f.timer-=dt;f.sitT+=dt;f.wings.forEach(w=>{w.p.rotation.z=0;w.p.rotation.y=w.s*.35;});
     if(!onValid(f.on))f.timer=0;else if(f.on&&!f.didPoop&&f.sitT>1.6){f.didPoop=true;if(Math.random()<.45)flyPoop(f);}
     if(Math.random()<dt*.8)f.g.rotation.y+=rnd(-.7,.7);
     if(f.timer<=0){f.state='fly';f.tgt=airTarget(f);f.vel.set(0,1.5,0);}continue;}
   if(!f.tgt)f.tgt=flyTarget(f);const d=_f.subVectors(f.tgt,f.pos),dist=d.length();
+  if(f.land&&f.toPaper&&dist<.12){stickFly(f);continue;}
   if(f.land&&dist<.1){f.state='sit';f.timer=rnd(2.5,6);f.pos.copy(f.tgt);f.g.position.copy(f.pos);f.g.rotation.set(0,Math.atan2(f.vel.x,f.vel.z),0);continue;}
   if(!f.land&&dist<.4)f.tgt=flyTarget(f);
   const wob=f.land?Math.min(1,dist*.8):1;d.normalize().multiplyScalar(f.land&&dist<1?1.3:2.6);d.x+=Math.sin(t*7+f.ph)*1.3*wob;d.y+=Math.cos(t*9+f.ph)*.8*wob;d.z+=Math.cos(t*6+f.ph*2)*1.3*wob;
@@ -863,14 +878,15 @@ function roachMesh(){const g=new THREE.Group(),b=new THREE.Group();b.position.y=
   const hit=new THREE.Mesh(GEO.box,MAT.invisible);hit.scale.set(.55,.3,.85);hit.position.y=.08;g.add(hit);shadowed(g);return{g,legs,ants};}
 const roach=roachMesh();roach.g.visible=false;scene.add(roach.g);
 Object.assign(roach,{active:false,next:14,state:'walk',x:0,z:0,y:0,tx:0,tz:0,speed:1,pause:0,walk:0,carry:null,target:null,dead:0,grabT:0,ang:0});
-function roachSpawn(){const side=Math.random()<.5?-1:1;Object.assign(roach,{x:side*7.5,z:rnd(-2,2.5),y:0,active:true,dead:0,carry:null,grabT:0,pause:0});roach.g.visible=true;roach.g.scale.set(1,1,1);
-  const c=boardItems.filter(isTop);if(c.length&&Math.random()<.8){roach.target=pick(c);roach.state='go';roach.speed=rnd(1,1.3);toast('🪳 Таракан ползёт за едой!','Хватай мухобойку');}
+function roachSpawn(roach){const side=Math.random()<.5?-1:1;Object.assign(roach,{x:side*7.5,z:rnd(-2,2.5),y:0,active:true,dead:0,carry:null,grabT:0,pause:0});roach.g.visible=true;roach.g.scale.set(1,1,1);
+  const c=boardItems.filter(isTop);if(c.length&&(sweet||Math.random()<.8)){roach.target=pick(c);roach.state='go';roach.speed=rnd(1,1.3)*(sweet&&sweet.kind==='candy'?1.25:1);toast('🪳 Таракан ползёт за едой!','Хватай мухобойку');}
   else{roach.target=null;roach.state='walk';roach.tx=-side*7.7;roach.tz=rnd(-2,2.5);roach.speed=rnd(.9,1.2);}}
-function killRoach(){roach.dead=2.5;toast('ШЛЁП! 💥','Таракан повержен');burst(new V3(roach.x,roach.y+.05,roach.z),{n:14,colors:['#3b1e08','#c8b060'],size:.03,life:.7,speed:1,up:.8,floor:roach.y});
+function killRoach(roach){roach.dead=2.5;toast('ШЛЁП! 💥','Таракан повержен');burst(new V3(roach.x,roach.y+.05,roach.z),{n:14,colors:['#3b1e08','#c8b060'],size:.03,life:.7,speed:1,up:.8,floor:roach.y});
   if(roach.carry){const it=roach.carry;roach.carry=null;if(baseAt(it.group.position.x,it.group.position.z))place(it,it.group.position.x,it.group.position.z,it.rot);else discard(it);}}
-function updRoach(dt,t){
-  if(!roach.active){if(t>roach.next&&!busy)roachSpawn();return;}
-  if(roach.dead){roach.dead-=dt;const s=roach.dead<.5?Math.max(.01,roach.dead/.5):1;roach.g.scale.set(1.2*s,.25*s,1.2*s);if(roach.dead<=0){roach.dead=0;roach.active=false;roach.g.visible=false;roach.next=t+rnd(15,30);}return;}
+function updRoach(dt,t){roaches.forEach(r=>updRoach1(r,dt,t));}
+function updRoach1(roach,dt,t){
+  if(!roach.active){if(t>roach.next&&!busy&&!serve&&(roach===roaches[0]||sweet))roachSpawn(roach);return;}
+  if(roach.dead){roach.dead-=dt;const s=roach.dead<.5?Math.max(.01,roach.dead/.5):1;roach.g.scale.set(1.2*s,.25*s,1.2*s);if(roach.dead<=0){roach.dead=0;roach.active=false;roach.g.visible=false;roach.next=t+(sweet?rnd(8,16):rnd(15,30));}return;}
   if(roach.state==='go'){const it=roach.target;if(!it||!boardItems.includes(it)||!isTop(it)){roach.state='walk';roach.tx=(roach.x<0?-1:1)*7.7;roach.tz=roach.z;}else{roach.tx=it.x;roach.tz=it.z;}}
   const dx=roach.tx-roach.x,dz=roach.tz-roach.z,dist=Math.hypot(dx,dz);let moving=true;
   if(roach.state==='go'&&dist<.15){moving=false;roach.grabT+=dt;if(roach.grabT>.7){const it=roach.target;boardItems.splice(boardItems.indexOf(it),1);scene.attach(it.group);roach.carry=it;roach.state='flee';roach.tx=(roach.x<0?-1:1)*7.8;roach.tz=roach.z+rnd(-1,1);roach.speed=2.1;uiDirty=true;toast('Таракан тащит еду! 🪳','Бей мухобойкой!');}}
@@ -881,7 +897,7 @@ function updRoach(dt,t){
   roach.walk+=sp*dt*14;roach.legs.forEach(l=>l.p.rotation.y=l.base+(moving?Math.sin(roach.walk+l.ph*PI)*.35:0));roach.ants.forEach(a=>a.p.rotation.y=a.s*.45+Math.sin(t*(moving?7:3)+a.s)*.22);
   if(roach.carry){const g=roach.carry.group;g.position.set(roach.x,roach.y+.2,roach.z);g.rotation.y=roach.ang;g.scale.setScalar(.75);}
   if(Math.abs(roach.x)>7.6&&(roach.state!=='go')){if(roach.carry){toast('Таракан утащил: '+nameOf(roach.carry.ing)+' 😱','Надо было бить мухобойкой!');const it=roach.carry;roach.carry=null;scene.remove(it.group);disposeItem(it);}
-    roach.active=false;roach.g.visible=false;roach.next=t+rnd(15,30);}}
+    roach.active=false;roach.g.visible=false;roach.next=t+(sweet?rnd(8,16):rnd(15,30));}}
 
 // ================= orders / checks / UI =================
 function tally(){const c={},sp={};for(const it of boardItems){if(it.form==='whole')continue;c[it.type]=(c[it.type]||0)+1;for(const k in it.spreads)sp[k]=(sp[k]||0)+it.spreads[k];}return{c,sp};}
@@ -918,7 +934,7 @@ function renderUI(){$('sc').textContent=score;$('sc2').textContent='блюд: '+
       html+=o.cold?li(src&&src.liquid&&src.maxTemp<50,'❄️ Холодный — не варить!'):li(src&&src.cook>=COOK,'🔥 Кипятить и варить',src?src.cook/COOK:0);
       html+=li(src&&src.stir>=1,'🥄 Помешать');const foam=src?(Array.isArray(src.foam)?src.foam.length+src.foamLeft:src.foam):1;
       if(o.ings.some(k=>ING[k].meat))html+=li(src&&src.hadMeat&&foam===0,'🫧 Снять пенку шумовкой');html+=li(!!pl,'🍽 Налить в глубокую тарелку');}}
-  $('oTag').textContent=tag;$('oName').textContent=name;$('oList').innerHTML=html;}
+  $('oTag').textContent=tag;$('oName').textContent=name;$('oList').innerHTML=html;updServeBtn();}
 function renderPantry(){if(mode==='sand')return;const o=orders[mode],need=new Set(play==='order'&&o?o.ings||[]:[]);if(o&&o.liquid)need.add(o.liquid);const cut=[],pour=[];
   for(const id in ING){const d=ING[id];if(d.sandOnly)continue;(d.kind==='pour'?pour:cut).push(d);}
   const btn=d=>`<button class="pi${need.has(d.id)?' need':''}" data-id="${d.id}" title="${d.n}">${d.e} ${d.n}</button>`;
@@ -957,7 +973,7 @@ function openPicker(kind){const el=$('picker'),list=kind==='plate'?PLATES:POTS;
   el.style.display='block';el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.style.display='none';if(b.dataset.i==null)return;const d=list[+b.dataset.i];kind==='plate'?takePlate(d):choosePot(d);};}
 
 // ================= modes =================
-function setMode(m){if(busy)return;cancelHeld();mode=m;document.body.classList.remove('m-sand','m-salad','m-soup');document.body.classList.add('m-'+m);
+function setMode(m){if(busy)return;if(serve)exitServe();cancelHeld();mode=m;document.body.classList.remove('m-sand','m-salad','m-soup');document.body.classList.add('m-'+m);
   stations.forEach(st=>{st.vis=st.def.m==='all'||st.def.m.split(' ').includes(m);st.g.visible=st.vis;});activeHits=stations.filter(s=>s.vis).map(s=>s.hit);
   bowl.g.visible=m==='salad';stove.visible=m==='soup';if(pot)pot.g.visible=m==='soup';
   removeAll();if(!orders[m])newOrder();else renderPantry();uiDirty=true;
@@ -981,13 +997,14 @@ function toggleBurner(i){burners[i].on=!burners[i].on;toast(burners[i].on?'Ог�
 const cv=renderer.domElement;
 cv.addEventListener('pointerdown',e=>{setNdc(e);if(e.button===2){rDown=[e.clientX,e.clientY];return;}if(e.button!==0||busy)return;
   const sw=held&&held.kind==='tool'&&held.tool==='swatter';
-  if(!sw&&roach.active&&!roach.dead){ray.setFromCamera(ndc,camera);if(ray.intersectObject(roach.g,true).length){toast('Возьми мухобойку! 🪳','Она лежит перед доской');return;}}
+  if(serve&&!held){const st0=hitStation();if(!st0||st0.def.tool!=='swatter'){serveClick();return;}}
+  if(!sw&&roaches.some(r=>r.active&&!r.dead)){ray.setFromCamera(ndc,camera);if(roaches.some(r=>r.active&&!r.dead&&ray.intersectObject(r.g,true).length)){toast('Возьми мухобойку! 🪳','Она лежит перед доской');return;}}
   if(!sw)shooFlies(e);ptrDown=true;downXY=[e.clientX,e.clientY];moved=0;justTook=false;
   if(held&&held.kind==='item'){dropHeld();return;}
   if(held&&held.kind==='plate'){dropPlate();return;}
   const kn=hitKnob();if(kn!=null&&!sw){toggleBurner(kn);return;}
   const st=hitStation();
-  if(held&&held.kind==='tool'){if(st&&!sw){if(st===held.st){if(held.tool==='butter'&&held.load<.95){held.load=1;pulse(st);toast('Набрали масла 🧈');}else returnTool();}else{returnTool();take(st);}return;}if(st&&sw&&!roach.active&&st===held.st){returnTool();return;}toolAction();return;}
+  if(held&&held.kind==='tool'){if(st&&!sw){if(st===held.st){if(held.tool==='butter'&&held.load<.95){held.load=1;pulse(st);toast('Набрали масла 🧈');}else returnTool();}else{returnTool();take(st);}return;}if(st&&sw&&!roaches.some(r=>r.active)&&st===held.st){returnTool();return;}toolAction();return;}
   if(st){take(st);justTook=true;return;}
   const h=hitItems();if(h){pickFromBoard(h.it);justTook=!!held;return;}
   const v=hitVessel();if(v&&v.kind==='plate'){pickPlate(v.p);justTook=!!held;}});
@@ -1068,11 +1085,204 @@ function openBook(){if(!leaves.length)buildBook();$('bookWrap').style.display='b
 function closeBook(){$('bookWrap').style.display='none';}
 $('bookClose').onclick=closeBook;$('bookWrap').addEventListener('pointerdown',e=>{if(e.target.id==='bookWrap')closeBook();});
 
+// ================= shop: flypaper → ants → sweets → 3 roaches =================
+const pest={paper:false};try{Object.assign(pest,JSON.parse(localStorage.getItem('kuni_pests')||'{}'));}catch(e){}
+const savePest=()=>localStorage.setItem('kuni_pests',JSON.stringify({paper:!!pest.paper}));
+const PAPER={x:2.6,z:-2.4,y0:1.5,y1:3.6};let paperG=null,addFlyT=0;
+function buildPaper(){const g=new THREE.Group(),H=PAPER.y1-PAPER.y0;
+  const strip=new THREE.Mesh(GEO.box,new THREE.MeshStandardMaterial({color:'#eab43c',roughness:.2,transparent:true,opacity:.93}));strip.scale.set(.26,H,.012);strip.position.y=-H/2;g.add(strip);
+  for(let i=0;i<14;i++){const d=new THREE.Mesh(GEO.sphere,colMat('#b77a12'));d.scale.set(.012,.012,.004);d.position.set(rnd(-.11,.11),-rnd(.05,H-.05),.008);g.add(d);}
+  const tube=new THREE.Mesh(GEO.cylHit,colMat('#c0392b'));tube.scale.set(.06,.18,.06);tube.position.y=.09;g.add(tube);
+  const str=new THREE.Mesh(GEO.cyl,colMat('#f2f2f2'));str.scale.set(.006,3,.006);str.position.y=1.68;g.add(str);
+  shadowed(g);g.position.set(PAPER.x,PAPER.y1+3,PAPER.z);scene.add(g);paperG=g;
+  tween(.9,k=>{const e=1-Math.exp(-5*k)*Math.cos(k*12);g.position.y=PAPER.y1+3*(1-e);});}
+function removePaper(){if(!paperG)return;const g=paperG;paperG=null;
+  for(let i=flies.length-1;i>=0;i--)if(flies[i].state==='stuck'){flies.splice(i,1);}
+  tween(.5,k=>g.position.y=PAPER.y1+easeIO(k)*4,()=>{scene.remove(g);});}
+function newFly(){const f=flyMesh();scene.add(f.g);Object.assign(f,{pos:new V3(rnd(-5,5),3.6,-3.4),vel:new V3(),state:'fly',timer:0,tgt:null,on:null,land:false,ph:rnd(0,9),dead:0,sitT:0,didPoop:false});f.g.position.copy(f.pos);flies.push(f);}
+function stickFly(f){f.state='stuck';f.tw=0;f.pos.copy(f.tgt);f.g.position.copy(f.pos);f.g.rotation.set(PI/2,0,rnd(-PI,PI));paperG.attach(f.g);
+  burst(f.pos.clone(),{n:6,colors:['#eab43c','#fff2b0'],size:.02,life:.4,speed:.5,up:.3});addFlyT=clock.elapsedTime+18;
+  toast('Муха прилипла! 🪤',flies.filter(x=>x.state==='stuck').length+' на липучке');}
+function updStuck(f,dt,t){if(f.tw<=0&&Math.random()<dt*.5)f.tw=.5;if(f.tw>0){f.tw-=dt;f.wings.forEach(w=>{w.p.rotation.y=0;w.p.rotation.z=w.s*(Math.sin(t*90)*.6+.2);});}else f.wings.forEach(w=>{w.p.rotation.z=w.s*.15;});}
+
+// ---- ants
+function antMesh(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const S=(sx,sy,sz,z,y)=>{const o=new THREE.Mesh(GEO.sphere,colMat('#3a160a'));o.scale.set(sx,sy,sz);o.position.set(0,y,z);b.add(o);};
+  S(.026,.022,.038,-.045,.03);S(.014,.014,.024,0,.032);S(.019,.017,.019,.038,.036);
+  const legs=[];for(const s of[-1,1])for(let i=0;i<3;i++){const p=new THREE.Group();p.position.set(s*.008,.03,(i-1)*.013);const l=new THREE.Mesh(GEO.cyl,colMat('#2a0f06'));l.scale.set(.003,.05,.003);l.rotation.z=-s*1.95;l.position.set(s*.022,-.01,0);p.add(l);b.add(p);legs.push({p,ph:(i+(s>0?1:0))%2});}
+  const crumb=new THREE.Mesh(GEO.box,colMat('#fffdf5'));crumb.scale.setScalar(.03);crumb.position.set(0,.065,.03);crumb.visible=false;b.add(crumb);
+  g.scale.setScalar(1.6);g.visible=false;scene.add(g);return{g,legs,crumb};}
+const ANTS=[];for(let i=0;i<9;i++){const a=antMesh();Object.assign(a,{x:9,z:0,y:0,dead:0,ph:i/9*PI*2,leg:0,dir:'to',hz:0});ANTS.push(a);}
+const colony={state:'off',next:15,side:1,target:null,carry:null,grabT:0,cx:0,cz:0,hz:0};
+function antStep(a,tx,tz,sp,dt,t){const dx=tx-a.x,dz=tz-a.z,d=Math.hypot(dx,dz),mv=d>.03;
+  if(mv){const ang=Math.atan2(dx,dz)+Math.sin(t*7+a.ph*3)*.35,st=Math.min(d,sp*dt);a.x+=Math.sin(ang)*st;a.z+=Math.cos(ang)*st;a.g.rotation.y=ang;}
+  a.y+=(surfaceY(a.x,a.z)-a.y)*Math.min(1,dt*12);a.g.position.set(a.x,a.y,a.z);if(mv)a.leg+=sp*dt*70;a.legs.forEach(l=>l.p.rotation.y=mv?Math.sin(a.leg+l.ph*PI)*.5:0);return d;}
+const alive=()=>ANTS.filter(a=>!a.dead);
+function antsAt(x,z,side){ANTS.forEach((a,i)=>{a.dead=0;a.x=side*(7.9+i*.3);a.z=z+rnd(-.25,.25);a.y=0;a.hz=a.z;a.dir='to';a.crumb.visible=false;a.g.visible=true;a.g.position.set(a.x,0,a.z);});}
+function antDrop(){const it=colony.carry;if(!it)return;colony.carry=null;it.group.scale.setScalar(1);const x=it.group.position.x,z=it.group.position.z;if(baseAt(x,z))place(it,x,z,it.rot);else discard(it);}
+function swatAnts(p){let k=0;for(const a of ANTS){if(a.dead||!a.g.visible)continue;if(Math.hypot(a.x-p.x,a.z-p.z)<.4){a.dead=sweet?6:999;a.g.visible=false;k++;burst(new V3(a.x,a.y+.02,a.z),{n:5,colors:['#3a160a','#7a3a1a'],size:.015,life:.5,speed:.6,up:.5,floor:a.y});}}
+  if(k)toast(k>1?`Раздавлено муравьёв: ${k} 🐜`:'Муравей раздавлен 🐜',colony.state==='carry'&&alive().length<3?'Они бросили добычу!':'');return k>0;}
+function updAnts(dt,t){const C=colony;
+  if(!pest.paper){if(C.carry)antDrop();if(C.state!=='off'){ANTS.forEach(a=>a.g.visible=false);C.state='off';}return;}
+  if(sweet){
+    if(C.state!=='sugar'){if(C.carry)antDrop();C.state='sugar';C.side=sweet.x>0?1:-1;antsAt(0,sweet.z,C.side);}
+    const ex=C.side*7.9;
+    for(const a of ANTS){if(a.dead){a.dead-=dt;if(a.dead<=0){a.dead=0;a.x=ex;a.z=a.hz;a.dir='to';a.crumb.visible=false;a.g.visible=true;}continue;}
+      const to=a.dir==='to',d=antStep(a,to?sweet.x+Math.cos(a.ph)*.28:ex,to?sweet.z+Math.sin(a.ph)*.2:a.hz,to?.5:.42,dt,t);
+      if(d<.06){if(to){a.dir='back';a.crumb.visible=true;sweet.amount--;sweetScale();if(sweet.amount<=0){eatenSweet();return;}}else{a.dir='to';a.crumb.visible=false;}}}
+    return;}
+  if(C.state==='sugar'){C.state='home';ANTS.forEach(a=>a.crumb.visible=false);}
+  if(C.state==='off'){if(t<C.next||busy||serve)return;const top=boardItems.filter(isTop),whole=top.filter(it=>it.form==='whole');
+    const tg=whole.length?pick(whole):top.length?pick(top):null;if(!tg){C.next=t+4;return;}
+    C.side=tg.x>=0?1:-1;C.target=tg;C.grabT=0;C.state='go';antsAt(0,tg.z,C.side);toast('🐜 Муравьи идут за едой!','Бей мухобойкой — или купи сладкое в 🛒 лавке');return;}
+  const L=alive();
+  if(C.state==='go'){let it=C.target;
+    if(!it||!boardItems.includes(it)||!isTop(it)){const top=boardItems.filter(isTop);it=C.target=top.length?pick(top):null;if(!it){C.state='home';return;}}
+    if(L.length<3){C.state='home';toast('Муравьи сдались! 🐜💨');return;}
+    const R=Math.max(it.hw,it.hd)*.7+.06;let arrived=0;
+    for(const a of L)if(antStep(a,it.x+Math.cos(a.ph)*R,it.z+Math.sin(a.ph)*R,.75,dt,t)<.09)arrived++;
+    if(arrived>=Math.min(5,L.length)){C.grabT+=dt;it.group.position.y=it.y+Math.abs(Math.sin(t*20))*.02;
+      if(C.grabT>1.3){boardItems.splice(boardItems.indexOf(it),1);scene.attach(it.group);C.carry=it;C.cx=it.group.position.x;C.cz=it.group.position.z;C.hz=C.cz;C.state='carry';uiDirty=true;
+        toast('Муравьи уносят: '+nameOf(it.ing)+'! 🐜','Бей их мухобойкой!');}}
+    return;}
+  if(C.state==='carry'){const it=C.carry;if(L.length<3){antDrop();C.state='home';toast('Муравьи бросили еду! 💪');return;}
+    const hx=C.side*8.2,dx=hx-C.cx,dz=C.hz-C.cz,d=Math.hypot(dx,dz)||1,st=Math.min(d,.42*dt);C.cx+=dx/d*st;C.cz+=dz/d*st;
+    for(const a of L)antStep(a,C.cx+Math.cos(a.ph)*.22,C.cz+Math.sin(a.ph)*.16,.6,dt,t);
+    it.group.position.set(C.cx,surfaceY(C.cx,C.cz)+.12+Math.sin(t*9)*.012,C.cz);it.group.rotation.set(Math.sin(t*5)*.08,it.rot+Math.sin(t*2)*.2,Math.cos(t*6)*.08);
+    if(Math.abs(C.cx)>7.7){C.carry=null;toast('Муравьи утащили: '+nameOf(it.ing)+' 😱','Купи сахар в лавке — отвлечёт их');scene.remove(it.group);disposeItem(it);C.state='home';}
+    return;}
+  if(C.state==='home'){let all=true;for(const a of L)if(antStep(a,C.side*8.3,a.hz,.9,dt,t)>.15)all=false;
+    if(all){ANTS.forEach(a=>{a.g.visible=false;a.crumb.visible=false;});C.state='off';C.next=t+rnd(25,40);}}}
+
+// ---- sweets
+let sweet=null;const CONE=new THREE.ConeGeometry(1,1,20);
+function placeSweet(kind){const g=new THREE.Group(),x=4.0,z=1.9;
+  if(kind==='sugar'){const c=new THREE.Mesh(CONE,colMat('#fbfaf4'));c.scale.set(.34,.24,.34);c.position.y=.12;g.add(c);for(let i=0;i<14;i++){const b=new THREE.Mesh(GEO.box,colMat('#ffffff'));b.scale.setScalar(.035);const a=rnd(0,6.28),r=rnd(.3,.5);b.position.set(Math.cos(a)*r,.018,Math.sin(a)*r);b.rotation.y=a;g.add(b);}}
+  else{const body=new THREE.Mesh(GEO.sphere,colMat('#ff4f9a'));body.scale.set(.17,.11,.11);body.position.y=.11;g.add(body);
+    for(let i=0;i<4;i++){const s=new THREE.Mesh(GEO.box,colMat('#fff0f6'));s.scale.set(.02,.2,.2);s.position.set(-.1+i*.065,.11,0);s.rotation.x=.6;g.add(s);}
+    for(const s of[-1,1]){const w=new THREE.Mesh(CONE,colMat('#ffc4de'));w.scale.set(.09,.13,.09);w.rotation.z=s*PI/2;w.position.set(s*.22,.11,0);g.add(w);}}
+  shadowed(g);g.position.set(x,2,z);scene.add(g);
+  sweet={kind,x,z,g,max:kind==='sugar'?50:90,amount:kind==='sugar'?50:90};
+  tween(.7,k=>{const e=1-Math.exp(-6*k)*Math.cos(k*13);g.position.y=2*(1-e);g.scale.set(1+.2*Math.sin(k*PI),1-.2*Math.sin(k*PI),1+.2*Math.sin(k*PI));},()=>g.scale.setScalar(1));
+  const t=clock.elapsedTime;roaches[1].next=t+rnd(2,4);roaches[2].next=t+rnd(5,8);if(!roaches[0].active)roaches[0].next=Math.min(roaches[0].next,t+10);
+  toast(kind==='sugar'?'Сахар на столе 🧂':'Конфетка на столе 🍬','Муравьи отвлеклись… но чуешь шорох? 🪳🪳🪳');}
+function sweetScale(){if(!sweet)return;const k=Math.max(0,sweet.amount/sweet.max);sweet.g.scale.setScalar(.3+.7*k);}
+function eatenSweet(){const g=sweet.g;sweet=null;tween(.3,k=>g.scale.setScalar(Math.max(.01,.3*(1-k))),()=>scene.remove(g));toast('Сладкое кончилось! 🐜','Муравьи снова охотятся за едой');}
+const roaches=[roach];for(let i=0;i<2;i++){const r=roachMesh();r.g.visible=false;scene.add(r.g);Object.assign(r,{active:false,next:1e9,state:'walk',x:0,z:0,y:0,tx:0,tz:0,speed:1,pause:0,walk:0,carry:null,target:null,dead:0,grabT:0,ang:0});roaches.push(r);}
+
+function openShop(){if(busy||serve)return;const el=$('picker'),rows=[];
+  rows.push(pest.paper?{b:'unpaper',e:'🪤',n:'Снять липучку',s:'Муравьи уйдут, но мухи снова будут садиться на еду'}:{b:'paper',e:'🪤',n:'Повесить липучку',s:'Мухи сами летят к ней и прилипают. <b>Но:</b> на запах придут 🐜 муравьи — они уносят целые продукты!'});
+  if(pest.paper&&!sweet){rows.push({b:'sugar',e:'🧂',n:'Кучка сахара',s:'Муравьи таскают сахар, а не еду. Кончается быстрее. <b>Но:</b> на сладкое приползут 🪳🪳🪳 три таракана — им нужна еда с доски'});
+    rows.push({b:'candy',e:'🍬',n:'Конфетка',s:'Муравьи носят её по крошке — хватит надолго. <b>Но:</b> 🪳🪳🪳 три таракана, и они шустрее'});}
+  else if(sweet)rows.push({e:sweet.kind==='candy'?'🍬':'🧂',n:'Сладкое уже на столе',s:`Осталось ${Math.round(sweet.amount/sweet.max*100)}% — муравьи заняты`});
+  else rows.push({e:'🍬',n:'Сахар и конфетка',s:'Появятся, когда придут муравьи (после липучки)'});
+  el.innerHTML='<h3>🛒 Лавка</h3><button class="x">✖</button><div class="shop">'+rows.map(r=>`<button ${r.b?`data-buy="${r.b}"`:'disabled'}><b>${r.e}</b><span><i>${r.n}</i><small>${r.s}</small></span></button>`).join('')+'</div>';
+  el.style.display='block';el.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;el.style.display='none';const k=b.dataset.buy;if(k)buy(k);};}
+function buy(k){const t=clock.elapsedTime;
+  if(k==='paper'){pest.paper=true;savePest();buildPaper();colony.next=t+14;toast('Липучка висит! 🪤','Мухи прилипнут… а вот муравьи уже в пути 🐜');}
+  else if(k==='unpaper'){pest.paper=false;savePest();removePaper();if(sweet)eatenSweet();toast('Липучку сняли','Муравьи ушли, мухи вернулись 🪰');}
+  else placeSweet(k);}
+let serveBtnT=0;
+function updPests(dt,t){if((serveBtnT-=dt)<0){serveBtnT=.4;updServeBtn();}if(paperG){paperG.rotation.z=Math.sin(t*.8)*.03;paperG.rotation.x=Math.sin(t*.6)*.02;}
+  if(flies.filter(f=>f.state!=='stuck').length<3&&t>addFlyT){newFly();addFlyT=t+(paperG?18:1);}
+  updAnts(dt,t);
+  for(const p of plates){if(!p.food||p.food.kind!=='soup')continue;for(const m of p.foodG.children){if(m.userData.own||m.geometry!==GEO.box)continue;const u=m.userData;if(u.by==null){u.by=m.position.y;u.ph=rnd(0,9);}m.position.y=u.by+Math.sin(t*2+u.ph)*.005;m.rotation.y+=dt*.12;}}}
+
+// ================= serving / plating with physics =================
+const GARN=[{id:'parsley',e:'🌿',n:'Петрушка'},{id:'dill',e:'🌱',n:'Укроп'},{id:'cherry',e:'🍅',n:'Черри',round:1},{id:'olive',e:'🫒',n:'Оливка',round:1},
+  {id:'lemon',e:'🍋',n:'Лимон'},{id:'egg',e:'🥚',n:'Яйцо'},{id:'flower',e:'🌸',n:'Цветочек'},{id:'sauce',e:'🍯',n:'Капля соуса'},
+  {id:'cheese',e:'🧀',n:'Тёртый сыр',spr:14},{id:'paprika',e:'🌶️',n:'Паприка',spr:22},{id:'pepper',e:'⚫',n:'Перчик',spr:18}];
+function gMesh(id){const g=new THREE.Group();const S=(c,sx,sy,sz,x=0,y=0,z=0)=>{const o=new THREE.Mesh(GEO.sphere,colMat(c));o.scale.set(sx,sy,sz);o.position.set(x,y,z);g.add(o);return o;};
+  const B=(c,sx,sy,sz,ry=0)=>{const o=new THREE.Mesh(GEO.box,colMat(c));o.scale.set(sx,sy,sz);o.rotation.y=ry;g.add(o);return o;};
+  const Cy=(c,r,h,y=0)=>{const o=new THREE.Mesh(GEO.cylHit,colMat(c));o.scale.set(r,h,r);o.position.y=y;g.add(o);return o;};let r=.02;
+  switch(id){
+    case'parsley':for(let i=0;i<5;i++){const a=i*1.257;S('#3f8f2a',.045,.009,.028,Math.cos(a)*.04,0,Math.sin(a)*.04).rotation.y=-a;}S('#2f6e1e',.014,.012,.014,0,.006);r=.01;break;
+    case'dill':for(let i=0;i<8;i++)B(i%2?'#4c8a26':'#69ad3a',.006,.006,.1,i*.4);r=.006;break;
+    case'cherry':S('#d8261c',.055,.05,.055);S('#ff9a8a',.014,.012,.014,-.022,.028,-.018);S('#2f6e1e',.022,.006,.022,0,.05);r=.05;break;
+    case'olive':S('#2f3318',.042,.036,.055);S('#d23a24',.017,.012,.017,0,.03);r=.036;break;
+    case'lemon':Cy('#f2c522',.085,.014);Cy('#fff4a6',.072,.016);for(let i=0;i<6;i++)B('#fffbe6',.004,.018,.068,i*PI/6);r=.008;break;
+    case'egg':S('#fbf7ef',.07,.03,.05);S('#ffc21a',.032,.022,.026,0,.02);r=.028;break;
+    case'flower':for(let i=0;i<5;i++){const a=i*1.257;S(i%2?'#ff8fc2':'#ffa6d0',.032,.007,.02,Math.cos(a)*.03,0,Math.sin(a)*.03).rotation.y=-a;}S('#ffd23f',.016,.012,.016,0,.006);r=.008;break;
+    case'sauce':S(pick(['#e8a93a','#c0392b','#f6f2e4','#6b3a1a']),.04,.032,.04);r=.03;break;
+    case'cheese':B(pick(['#ffd54a','#f7c531','#ffe27a']),.008,.006,.04);r=.004;break;
+    case'paprika':S(pick(['#d63a1a','#b72a10','#e5541f']),.01,.01,.01);r=.009;break;
+    case'pepper':S('#1b1410',.008,.008,.008);r=.007;break;}
+  if(r>.01)g.traverse(o=>{if(o.isMesh)o.castShadow=true;});const GS=id==='cheese'||id==='paprika'||id==='pepper'?1.8:2.2,o=new THREE.Group();g.scale.setScalar(GS);o.add(g);return{g:o,r:r*GS};}
+let serve=null;
+function serveCheck(){if(busy)return null;
+  if(mode==='sand'){if(!boardItems.some(it=>it.form!=='whole')||boardItems.some(it=>it.pooped))return null;
+    const pl=plates.find(p=>boardItems.some(it=>Math.hypot(it.x-p.x,it.z-p.z)<p.r)),v=pl?pl.def.v:1,note=pl?pl.def.n:'';
+    if(play==='free')return{kind:'sand',stars:3,v,note,title:'Красота! 🥪'};const r=checkSand();if(r.missing.length)return null;
+    return{kind:'sand',stars:r.stars,v,note,title:r.stars===3?'Идеально! 🥪':'Готово! 🥪'};}
+  const kind=mode==='salad'?'salad':'soup',p=lastPlateWith(kind);if(!p||p.food.pooped)return null;if(play==='free')return{kind,p,stars:3,note:''};
+  const r=kind==='salad'?checkSalad(p.food):checkSoup(p.food,p);return r.missing.length?null:{kind,p,stars:r.stars,note:r.note};}
+function updServeBtn(){$('bServe').classList.toggle('show',!serve&&!held&&!!serveCheck());}
+function renderServe(){$('sgrid').innerHTML=GARN.map(g=>`<button data-g="${g.id}" class="${serve&&serve.sel===g.id?'on':''}"><b>${g.e}</b>${g.n}</button>`).join('');}
+function startServe(){const info=serveCheck();if(!info)return;cancelHeld();
+  serve={info,p:info.p||null,bodies:[],sel:'parsley',cid:0,j:0,jv:-2.5,sqT:0};document.body.classList.add('serving');renderServe();uiDirty=true;
+  if(!serve.p)boardItems.forEach((it,i)=>setTimeout(()=>squash(it,.6),i*60));
+  toast('Сервировка 🍽','Выбери украшение снизу и кликай по блюду');}
+function exitServe(){if(!serve)return;serve.bodies.forEach(b=>{const m=b.m,s0=m.scale.x;tween(.25,k=>m.scale.setScalar(Math.max(.001,s0*(1-k))),()=>m.parent&&m.parent.remove(m));});
+  if(serve.p&&serve.p.foodG)serve.p.foodG.scale.setScalar(1);serve=null;document.body.classList.remove('serving');uiDirty=true;}
+function serveFloor(x,z){const s=serve,p=s.p;
+  if(p&&p.food){const f=p.food,d=Math.hypot(x-p.x,z-p.z);
+    if(d<p.r*.95){if(f.kind==='soup'){const R=p.def.deep?.44:.3;if(d<R)return{y:p.top+f.h-.036,liq:true};}
+      else{const R=p.r*.72,h=f.h||.12;if(d<R)return{y:p.top+Math.max(.01,h*(1-(d/R)**2*.75))};}
+      return{y:p.top+.01};}}
+  return{y:surfaceY(x,z)};}
+function onDish(x,z){const p=serve.p;if(p)return Math.hypot(x-p.x,z-p.z)<p.r*.88;return boardItems.some(it=>it.form!=='whole'&&inFoot(it,x,z,.02));}
+function serveClick(){const s=serve,G=GARN.find(g=>g.id===s.sel);if(s.bodies.length>420)return toast('Хватит украшать! 😄','Жми «Подать»');
+  const pt=planePoint(s.p?s.p.top+.12:BOARD_TOP+.2),cid=++s.cid,n=G.spr||1;
+  for(let i=0;i<n;i++){const{g,r}=gMesh(G.id),a=rnd(0,6.28),rr=G.spr?Math.sqrt(Math.random())*.25:0,p=new V3(pt.x+Math.cos(a)*rr,pt.y+.9+rnd(0,G.spr?.4:.1),pt.z+Math.sin(a)*rr);
+    const b={id:G.id,m:g,r,round:!!G.round,p,v:new V3(rnd(-.2,.2),G.spr?rnd(-.6,0):-.4,rnd(-.2,.2)),w:new V3(rnd(-9,9),0,rnd(-9,9)),sq:0,cid,ph:rnd(0,9),
+      inP:s.p?Math.hypot(p.x-s.p.x,p.z-s.p.z)<s.p.r*.9:false};
+    g.rotation.y=rnd(0,6.28);g.position.copy(p);scene.add(g);s.bodies.push(b);}}
+function serveUndo(){const s=serve;if(!s||!s.cid)return;const c=s.cid--;s.bodies=s.bodies.filter(b=>{if(b.cid!==c)return true;const m=b.m;tween(.2,k=>m.scale.setScalar(Math.max(.001,1-k)),()=>scene.remove(m));return false;});}
+const soupCol=c=>typeof c==='string'?c:c&&c.getHexString?'#'+c.getHexString():typeof c==='number'?'#'+c.toString(16).padStart(6,'0'):'#e0a060';
+function updServe(dt,t){const s=serve;if(!s)return;
+  s.jv+=(-s.j*140-s.jv*7)*dt;s.j+=s.jv*dt;if(s.p&&s.p.foodG)s.p.foodG.scale.set(1+s.j*.35,1-s.j,1+s.j*.35);s.sqT-=dt;
+  for(const b of s.bodies){const m=b.m;
+    if(b.sleep){if(b.liq){m.position.y=b.ly+Math.sin(t*2.2+b.ph)*.005;m.rotation.y+=dt*.12;}continue;}
+    b.v.y-=9.8*dt;b.p.addScaledVector(b.v,dt);
+    if(s.p){const p=s.p,dx=b.p.x-p.x,dz=b.p.z-p.z,d=Math.hypot(dx,dz)||1e-4,R=p.r*.9;
+      if(b.inP&&d>R&&b.p.y<p.top+.14){const nx=dx/d,nz=dz/d,vn=b.v.x*nx+b.v.z*nz;if(vn>0){b.v.x-=1.6*vn*nx;b.v.z-=1.6*vn*nz;b.sq=.3;}b.p.x=p.x+nx*R;b.p.z=p.z+nz*R;}
+      b.inP=Math.hypot(b.p.x-p.x,b.p.z-p.z)<=R+.01;}
+    const F=serveFloor(b.p.x,b.p.z),fy=F.y+b.r;
+    if(b.p.y<=fy){b.p.y=fy;
+      if(b.v.y<-1.4){const sp=-b.v.y;b.v.y=sp*(b.round?.42:.18);b.v.x*=.7;b.v.z*=.7;b.sq=Math.min(.7,sp*.15);
+        if(onDish(b.p.x,b.p.z)){if(s.p)s.jv+=Math.min(1.2,sp*.12)*(b.r>.01?1:.15);else if(s.sqT<=0&&b.r>.01){s.sqT=.25;boardItems.filter(it=>inFoot(it,b.p.x,b.p.z,0)).forEach(it=>squash(it,.2));}}
+        if(F.liq&&b.r>.01)burst(new V3(b.p.x,F.y+.02,b.p.z),{n:6,colors:[soupCol(s.p.food.color),'#ffffff'],size:.018,life:.45,speed:.6,up:1.2,grav:5});}
+      else{b.v.y=0;b.ground=true;}
+      if(F.liq){b.liq=true;b.ly=F.y+b.r*.4;b.p.y=b.ly;}}
+    if(b.ground){
+      if(b.round&&!F.liq){const e=.03,gx=(serveFloor(b.p.x+e,b.p.z).y-serveFloor(b.p.x-e,b.p.z).y)/(2*e),gz=(serveFloor(b.p.x,b.p.z+e).y-serveFloor(b.p.x,b.p.z-e).y)/(2*e);
+        b.v.x-=gx*6*dt;b.v.z-=gz*6*dt;const f=Math.exp(-dt*1.6);b.v.x*=f;b.v.z*=f;m.rotation.x+=b.v.z*dt/b.r;m.rotation.z-=b.v.x*dt/b.r;}
+      else{const f=Math.exp(-dt*(F.liq?1.2:10));b.v.x*=f;b.v.z*=f;m.rotation.x*=Math.exp(-dt*14);m.rotation.z*=Math.exp(-dt*14);}
+      if(b.id==='sauce'&&!b.splat){b.splat=1;tween(.25,k=>m.scale.set(1+k*.9,1-k*.65,1+k*.9));}
+      if(Math.hypot(b.v.x,b.v.z)<(F.liq?.03:.015)){b.sleep=true;b.on=onDish(b.p.x,b.p.z);if(!b.on&&b.r>.01&&!s.missT){s.missT=1;toast('Мимо блюда! 😅','Это считается за неряшливость');setTimeout(()=>serve&&(serve.missT=0),1500);}}}
+    else{m.rotation.x+=b.w.x*dt;m.rotation.z+=b.w.z*dt;}
+    b.sq*=Math.exp(-dt*7);if(!b.splat){const q=b.sq*Math.cos(t*30);m.scale.set(1+q*.4,1-q*.6,1+q*.4);}
+    m.position.copy(b.p);}}
+function serveGo(){const s=serve;if(!s)return;const info=serveCheck();
+  if(!info){exitServe();return done();}
+  const on=s.bodies.filter(b=>b.sleep?b.on:onDish(b.p.x,b.p.z)),types=new Set(on.map(b=>b.id)),offClicks=new Set(s.bodies.filter(b=>b.sleep&&!b.on&&b.r>.01).map(b=>b.cid)).size;
+  const clicks=new Set(on.map(b=>b.cid)).size,ty=types.size;
+  let bonus=Math.min(5,ty)*3+(ty>=3?3:0)-offClicks*2-(clicks>30?4:0);bonus=Math.max(0,bonus);
+  const word=ty===0?'без украшений':ty<=2?'мило':ty<=4?'красиво!':'шедевр! 👨‍🍳';
+  score+=bonus;save();const note=[info.note,`подача: ${word} +${bonus}`].filter(Boolean).join(' • ');
+  const meshes=s.bodies.map(b=>b.m);serve=null;document.body.classList.remove('serving');
+  if(info.kind==='sand'){celebrate(info.stars,info.title,info.v,note);meshes.forEach(m=>root.attach(m));}
+  else{celebratePlate(info.p,info.stars,note);meshes.forEach(m=>info.p.g.attach(m));info.p.foodG.scale.setScalar(1);}
+  setTimeout(()=>meshes.forEach(m=>m.parent&&m.parent.remove(m)),1150);}
+$('bShop').onclick=openShop;$('bServe').onclick=startServe;$('sGo').onclick=serveGo;$('sUndo').onclick=serveUndo;
+$('sBack').onclick=exitServe;
+$('sgrid').onclick=e=>{const b=e.target.closest('button');if(!b||!serve)return;serve.sel=b.dataset.g;renderServe();};
+if(pest.paper)buildPaper();
+
 // ================= init & loop =================
 const clock=new THREE.Clock();let dripT=0,uiT=0;const _v=new V3(),_e=new V3();
 function pulse(st){st.pt=clock.elapsedTime;}
 setMode('sand');
-window.__kuni={boardItems,plates,bowl,get pot(){return pot;},get held(){return held;},roach,flies,setMode,ING,scr:(x,y,z)=>{const v=new V3(x,y,z).project(camera);return[Math.round((v.x+1)/4*innerWidth),Math.round((1-v.y)/4*innerHeight)];}};
+window.__kuni={colony,ANTS,buy,roaches,get sweet(){return sweet;},get serve(){return serve;},serveCheck,startServe,boardItems,plates,bowl,get pot(){return pot;},get held(){return held;},roach,flies,setMode,ING,scr:(x,y,z)=>{const v=new V3(x,y,z).project(camera);return[Math.round((v.x+1)/4*innerWidth),Math.round((1-v.y)/4*innerHeight)];}};
 function toolTarget(tool){
   if(tool==='chef'){const h=hitItems();if(h)return _v.set(h.point.x,h.it.y+h.it.h+.3,h.point.z);return planePoint(BOARD_TOP+.4);}
   if(tool==='swatter'){const p=planePoint(0);return planePoint(surfaceY(p.x,p.z)+.45);}
@@ -1119,7 +1329,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),t=clock.e
     p.m.rotation.x+=p.spin*dt;p.m.rotation.y+=p.spin*dt*.7;p.life-=dt;const f=Math.min(1,p.life/.3);p.m.scale.copy(p.s0).multiplyScalar(Math.max(0,f)*(1+(p.max-p.life)*p.grow));if(p.life<=0){scene.remove(p.m);parts.splice(i,1);}}
   controls.enableZoom=!held;updHeld(dt,t);updEyes(dt,t);
   for(const it of boardItems)if(it.wig>0&&it.tail){it.wig=Math.max(0,it.wig-dt*.8);it.tail.rotation.y=Math.sin(t*16)*.5*it.wig;}
-  updFlies(dt,t);updRoach(dt,t);updPot(dt,t);updPoops(dt);
+  updFlies(dt,t);updRoach(dt,t);updPests(dt,t);updServe(dt,t);updPot(dt,t);updPoops(dt);
   if(!painting&&!busy){const s=hitStation();if(s!==hoverSt){hoverSt?.lbl.el.classList.remove('hot');hoverSt=s;s?.lbl.el.classList.add('hot');}}
   cv.style.cursor=hoverSt?'pointer':held?'grabbing':'default';
   for(const st of stations){if(!st.vis)continue;st.hf+=((st===hoverSt?1.07:1)-st.hf)*Math.min(1,dt*12);const pk=t-st.pt,pf=pk<.7?Math.exp(-6*pk)*Math.sin(pk*25)*.12:0;st.g.scale.set(st.s0*st.hf*(1+pf),st.s0*st.hf*(1-pf),st.s0*st.hf*(1+pf));}
