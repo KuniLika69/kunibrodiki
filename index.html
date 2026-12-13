@@ -419,7 +419,7 @@ const MAT={
   wing:new THREE.MeshStandardMaterial({color:'#dfe8f0',transparent:true,opacity:.45,roughness:.1,side:THREE.DoubleSide,depthWrite:false}),
   roach:mat({color:'#5b2c0f',roughness:.22,metalness:.25}),roachDark:mat({color:'#2e1306',roughness:.3,metalness:.2}),
 };
-const GEO={sphere:new THREE.SphereGeometry(1,24,16),box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,8),cylHit:new THREE.CylinderGeometry(1,1,1,32),
+const GEO={sphere:new THREE.SphereGeometry(1,40,28),box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,8),cylHit:new THREE.CylinderGeometry(1,1,1,32),
   cone:new THREE.ConeGeometry(.065,.1,12),cone1:new THREE.ConeGeometry(1,1,12),halfSphere:new THREE.SphereGeometry(1,20,10,0,PI*2,PI/2,PI/2),upperHalf:new THREE.SphereGeometry(1,20,10,0,PI*2,0,PI/2),
   disc:new THREE.CircleGeometry(1,24),pickSlice:new THREE.CylinderGeometry(.15,.15,.035,32),rbox:new RoundedBoxGeometry(1,1,1,3,.1),wing:new THREE.CircleGeometry(1,12)};
 const SHARED=new Set(Object.values(GEO));
@@ -2512,10 +2512,10 @@ function aHandle(g,x,y,r,t,m,rz=0){const h=new THREE.Mesh(new THREE.TorusGeometr
 function aPot(col,{r=.24,h=.2,food,lid='on',pumpkinLid}={}){const g=G(),m=SM({color:col,roughness:.18}),dark=DS({color:'#2a2522',roughness:.6});
  g.add(lathe([[0,0],[r*.9,0],[r,.03],[r,h],[r*.94,h]],DS({color:col,roughness:.18}),48));g.add(lathe([[r*.94,h],[r*.94,.03],[0,.03]],dark,48));trim(g,r*.97,h,.008,m);
  for(const s of[-1,1]){const hd=new THREE.Mesh(new THREE.TorusGeometry(.045,.014,8,16),m);hd.position.set(s*(r+.025),h*.82,0);hd.rotation.x=PI/2;g.add(hd)}
- if(food){M3(GEO.cylHit,food[0],r*.93,.01,r*.93,0,h*.78,0,g);for(let i=0;i<14;i++){const a=rnd(0,6.28),d=rnd(0,r*.75);M3(food[2]||GEO.sphere,pick(food[1]),rnd(.02,.035),rnd(.015,.03),rnd(.02,.035),Math.cos(a)*d,h*.8,Math.sin(a)*d,g).rotation.y=rnd(0,3)}}
+ if(food){M3(GEO.cylHit,food[0],r*.93,.01,r*.93,0,h*.78,0,g);for(let i=0;i<14;i++){const a=rnd(0,6.28),d=rnd(0,r*.75);M3(new THREE.DodecahedronGeometry(1,0),SM({color:pick(food[1]),roughness:.55,bumpMap:NOISE,bumpScale:.03}),rnd(.02,.03),rnd(.012,.022),rnd(.02,.03),Math.cos(a)*d,h*.8,Math.sin(a)*d,g).rotation.y=rnd(0,3)}}
  if(lid){const L=U(g);const lm=SM({color:col,roughness:.18});L.add(lathe([[r*1.02,0],[r*1.01,.008],[r*.8,.03],[r*.6,.05],[r*.4,.062],[r*.2,.07],[0,.072]],lm,48));for(const q of[.4,.6,.8])trim(L,r*q,.07-q*.05,.005,lm);
   M3(GEO.cylHit,steelM,.02,.03,.02,0,.085,0,L);M3(GEO.sphere,steelM,.035,.02,.035,0,.105,0,L);
-  if(lid==='on')L.position.y=h;else{L.position.set(r*.95,h*.55,0);L.rotation.z=-1.1}}
+  if(lid==='on')L.position.y=h;else{L.position.set(r+.07,r+.01,0);L.rotation.z=-1.35}}
  return g}
 const cream=()=>SM({color:'#f1eadb',roughness:.3}),gGlass=()=>SM({color:'#a9bb73',roughness:.08,metalness:.1,transparent:true,opacity:.62,flatShading:true});
 const crystal=()=>SM({color:'#ffffff',roughness:.05,metalness:.2,transparent:true,opacity:.4,flatShading:true});
@@ -2591,7 +2591,7 @@ Object.assign(DECOR,{
  e6_yellow:AE(S6,'Жёлтая кастрюля с рагу','🟡',()=>aPot('#e2c23a',{lid:'open',food:['#a8501e',['#e8d6b0','#3f5a2a','#c46a2a'],GEO.sphere]})),
  e6_pump:AE(S6,'Оливковая кастрюля-тыква','🫒',()=>{const g=G(),m=SM({color:'#5f6a2a',roughness:.15});pumpkin(g,0,0,.24,.5,m,{open:.32*PI});M3(GEO.cylHit,'#d8962a',.19,.01,.19,0,.2,0,g);for(let i=0;i<16;i++)M3(GEO.box,'#e8a23a',.03,.02,.03,rnd(-.13,.13),.21,rnd(-.13,.13),g);
   for(const s of[-1,1]){const h=new THREE.Mesh(new THREE.TorusGeometry(.05,.015,8,16,PI),m);h.position.set(s*.26,.17,0);h.rotation.z=s>0?-PI/2:PI/2;g.add(h)}
-  const L=U(g,.33,0,.05);L.rotation.z=-1;L.add(new THREE.Mesh(pumpGeo(.24,.3,8,.08,0),m));L.children[0].scale.y=.6;M3(GEO.cylHit,'#8a7a3a',.02,.06,.02,0,.1,0,L);return g}),
+  const L=U(g,.45,0,.2);L.rotation.z=-1.35;L.add(new THREE.Mesh(pumpGeo(.24,.3,8,.08,0),m));L.children[0].scale.y=.6;M3(GEO.cylHit,'#8a7a3a',.02,.06,.02,0,.1,0,L);return g}),
  e6_bake:AE(S6,'Красная форма для запекания','🟥',()=>{const g=G(),m=SM({color:'#b81e1e',roughness:.12});M3(GEO.rbox,m,.5,.1,.32,0,.05,0,g);const p=new THREE.Mesh(new THREE.PlaneGeometry(.42,.24),SM({color:'#d23a2a',roughness:.1}));p.rotation.x=-PI/2;p.position.y=.102;g.add(p);for(const s of[-1,1])M3(GEO.rbox,m,.06,.025,.16,s*.28,.085,0,g);return g}),
  e6_pie:AE(S6,'Бирюзовая форма для пирога','🩵',()=>{const g=G();aPlate(g,.3,SM({color:'#2a6a72',roughness:.15}),radTex('#3f8a92','#1f5058',.3),0,.07);for(let k=0;k<28;k++){const a=k/28*2*PI;M3(GEO.sphere,'#2a6a72',.022,.012,.03,Math.cos(a)*.3,.075,Math.sin(a)*.3,g).rotation.y=-a}return g}),
  e6_cocotte:AE(S6,'Мини-кокотница','🔻',()=>aPot('#b81e1e',{r:.1,h:.09}),1.6),
@@ -2659,7 +2659,7 @@ DECOR.bottle.n='Бутылка водки';
  for(const [s,ids] of Object.entries(SETS))for(const k of ids.split(' '))if(DECOR[k])DECOR[k].set=s;}
 // глянец для керамики и стекла
 function polishDecor(o){o.traverse(m=>{if(!m.isMesh||!m.material||m.material.isMeshPhysicalMaterial||!m.material.isMeshStandardMaterial)return;const s=m.material;
- if(s.roughness<=.35&&!s.transparent&&s.metalness<.5){const p=new THREE.MeshPhysicalMaterial({color:s.color,map:s.map,roughness:s.roughness,metalness:s.metalness,bumpMap:s.bumpMap,bumpScale:s.bumpScale,side:s.side,flatShading:s.flatShading,emissive:s.emissive,emissiveIntensity:s.emissiveIntensity,clearcoat:.7,clearcoatRoughness:.08});m.material=p}else if(s.metalness>=.5)s.envMapIntensity=1.6})}
+ if(s.roughness<=.35&&!s.transparent&&s.metalness<.5){const p=new THREE.MeshPhysicalMaterial({color:s.color,map:s.map,roughness:s.roughness,metalness:s.metalness,bumpMap:s.bumpMap,bumpScale:s.bumpScale,side:s.side,flatShading:s.flatShading,emissive:s.emissive,emissiveIntensity:s.emissiveIntensity,clearcoat:.7,clearcoatRoughness:.08,bumpMap:s.bumpMap||NOISE,bumpScale:s.bumpMap?s.bumpScale:.004});m.material=p}else if(s.metalness>=.5)s.envMapIntensity=1.6})}
 function decorGarnish(o,gid,lp){const p=lp||o.worldToLocal(decorHit.p.clone()).add(new THREE.Vector3(0,.006/o.scale.x,0));const{g}=gMesh(gid);g.scale.setScalar(1/o.scale.x);g.position.copy(p);g.rotation.y=rnd(0,6.28);
  g.userData.garn=[gid,+p.x.toFixed(3),+p.y.toFixed(3),+p.z.toFixed(3)];shadowed(g);o.add(g);if(!lp)saveDecor();return true}
 // ── Кавайные ──
@@ -2795,7 +2795,7 @@ Object.assign(DECOR,{
  k5_plate:KA(K5,'Тарелка в горошек','🍽️',()=>{const g=G();kDish(g,circO(.33),tMush,'#d0202a',{rim:.05});return g},1.3),
  k5_pot:KA(K5,'Кастрюлька-мухомор с супом','🍲',()=>{const g=G();const b=new THREE.Mesh(ribGeo(.16,.16,34,.02),DS({color:'#fbf6ee',roughness:.25}));b.position.y=.08;g.add(b);M3(GEO.cylHit,'#fbf6ee',.16,.01,.16,0,.005,0,g);M3(GEO.cylHit,'#b8602a',.155,.01,.155,0,.13,0,g);
   for(let i=0;i<14;i++)M3(GEO.box,pick(['#e8a23a','#5a8a3a','#c0402a']),.025,.015,.025,rnd(-.1,.1),.14,rnd(-.1,.1),g);for(const s of[-1,1])M3(GEO.sphere,SM({map:dotTex('#d0202a','#fff',8,4)}),.03,.025,.04,s*.18,.12,0,g);
-  const L=U(g,-.22,0,.12);L.rotation.z=1.1;M3(GEO.halfSphere,SM({map:dotTex('#d0202a','#fff',22,4),roughness:.12}),.18,.06,.18,0,0,0,L);return g}),
+  const L=U(g,-.37,0,.18);L.rotation.z=1.35;M3(GEO.halfSphere,SM({map:dotTex('#d0202a','#fff',22,4),roughness:.12}),.18,.06,.18,0,0,0,L);return g}),
  k5_bowls:KA(K5,'Миски в горошек','🥣',()=>{const g=G();const fill=[['#f3ecd8',null],['#e8f0d8','#7aa84a']];fill.forEach(([f,c],i)=>{const u=U(g,i*.3,i*.1);aBowl(u,.12,.08,SM({map:dotTex('#d0202a','#fff',14,4),roughness:.15}),SM({color:'#fbf6ee',roughness:.2}));M3(GEO.cylHit,f,.1,.005,.1,0,.06,0,u);if(c)for(let k=0;k<6;k++)M3(GEO.cylHit,c,.025,.006,.025,rnd(-.05,.05),.066,rnd(-.05,.05),u).material.color.set('#9ac86a')});return g}),
  k5_minis:KA(K5,'Грибочки','🍄',()=>{const g=G();for(const [x,z,s] of[[0,0,1],[.1,.05,.75],[-.06,.08,.6]]){M3(GEO.cylHit,'#f3ecd8',.025*s,.08*s,.025*s,x,.04*s,z,g);M3(GEO.halfSphere,'#7a4a24',.05*s,.04*s,.05*s,x,.075*s,z,g)}return g}),
  // мандаринки
